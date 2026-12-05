@@ -175,7 +175,7 @@ As a subagent, never push, merge, deploy or release: leave the work in the tree 
 - Do not trust a subagent's "done". Rerun its checks yourself, read its diff, and confirm that its fix fails without the change before you accept it.
 - Give weaker models bounded tasks whose results a script can check.
 - A Claude Opus subagent runs at effort `medium` at most: never `high`, `xhigh` or `max`.
-- To start subagents, follow `subagents`: if the user did not say which agent (built-in subagents, omp, agy, Codex, ...), ask them; start as many as the work needs, one per independent piece. omp sessions always go through `omp-spawn`.
+- To start subagents, follow `subagents`: for work you hand off (not sub-agents a skill runs as part of its own method, such as `code-review`), if the user did not say which agent (built-in subagents, omp, agy, Codex, ...), ask them; start as many as the work needs, one per independent piece. omp sessions always go through `omp-spawn`.
 
 ---
 

@@ -29,6 +29,10 @@ If you are yourself a subagent, do not start more subagents unless your brief sa
 
 ## Step 2. Which agent?
 
+This step is for work you decide to hand off. When another skill tells you to run sub-agents
+as part of its own method (for example `code-review`, `codebase-design`, `security-audit`,
+`impeccable`), use your built-in subagents for that without asking.
+
 1. **The user named one** ("spawn agy", "pakai omp", "use Codex"): use exactly that one. Go to
    step 3.
 2. **The user did not name one**: find out what this machine has. Run:
