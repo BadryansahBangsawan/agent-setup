@@ -53,17 +53,23 @@ PY
   echo "written  $RULES (persona: $PERSONA)"
 fi
 
-# 2. sync-rules.
-cp "$ROOT/bin/sync-rules" "$BIN/sync-rules" && chmod +x "$BIN/sync-rules"
-echo "written  $BIN/sync-rules"
+# 2. sync-rules and omp-spawn.
+for tool in sync-rules omp-spawn; do
+  cp "$ROOT/bin/$tool" "$BIN/$tool" && chmod +x "$BIN/$tool"
+  echo "written  $BIN/$tool"
+done
 
-# 3. Owner profile template (never overwrites a filled-in profile).
-if [ -e "$SKILLS/owner-profile" ]; then
-  echo "kept     $SKILLS/owner-profile (already exists)"
-else
-  cp -R "$ROOT/skills/owner-profile" "$SKILLS/owner-profile"
-  echo "written  $SKILLS/owner-profile"
-fi
+# 3. This repo's own skills: the owner-profile template and omp-subagents.
+#    An existing folder is never overwritten (a filled-in profile stays yours).
+for dir in "$ROOT"/skills/*/; do
+  name="$(basename "$dir")"
+  if [ -e "$SKILLS/$name" ]; then
+    echo "kept     $SKILLS/$name (already exists)"
+  else
+    cp -R "$dir" "$SKILLS/$name"
+    echo "written  $SKILLS/$name"
+  fi
+done
 
 # 4. Upstream skills, fetched from their own repositories.
 CACHE="$(mktemp -d)"
