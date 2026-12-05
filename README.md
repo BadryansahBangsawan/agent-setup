@@ -1,0 +1,125 @@
+# agent-setup
+
+One rulebook, one owner profile and one shared skill set for **Claude Code**, **omp** and **agy** (Antigravity CLI), so every agent you use works the same way, talks to you the way you like, and learns from your corrections.
+
+What you get:
+
+| Piece | Where it goes | What it does |
+|---|---|---|
+| Master rulebook (`rules/RULES.md`) | `~/.agents/rules/RULES.md` | How agents work: understand → look → plan → act → verify → report → remember, honest reporting, safety, git, shipping. |
+| Persona (`personas/`) | merged into the rulebook | How agents talk to you. `santai-id` = casual Gen Z Indonesian, `plain-en` = plain, friendly English. Add your own. |
+| `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
+| Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
+| 13 skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
+
+## Quick start: let your AI agent do it
+
+Open your agent (Claude Code, omp, agy, Codex, Cursor, or anything that can run shell commands) and paste this prompt:
+
+````text
+You are going to install "agent-setup" on my computer: https://github.com/BadryansahBangsawan/agent-setup
+
+Follow these steps in order. Do not skip a step, and do not guess.
+
+RULES FOR YOU
+- Talk to me in the language I write in.
+- If you are not sure about anything (a path, a tool, an option, whether something already exists,
+  what I would prefer), STOP and ask me one short question. Offer choices when you can.
+  Asking is always better than guessing.
+- Before you overwrite or delete any file that already exists, show me what it is and ask me.
+- Never print secrets, API keys or tokens.
+- If a command fails, show me the error and ask me what to do. Do not invent a workaround.
+
+STEP 1 - Check my machine and tell me what you found
+- My operating system. install.sh needs bash, git and python3. On Windows this means WSL or
+  Git Bash; if I have neither, stop and ask me.
+- Whether git and python3 are installed (run `git --version` and `python3 --version`).
+- Which of these agents I have: Claude Code (`~/.claude`), omp (`~/.omp`), agy (`~/.gemini`
+  or the `agy` command).
+- Whether these already exist: `~/.agents/rules/RULES.md`, `~/.claude/CLAUDE.md`,
+  `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`, and any folders in `~/.claude/skills`.
+Show me a short list of what you found.
+
+STEP 2 - Ask me before installing
+Ask me these, one at a time:
+1. Which persona I want: `santai-id` (casual Gen Z Indonesian) or `plain-en` (plain English),
+   or whether I want to write my own.
+2. If I already have a CLAUDE.md, AGENTS.md or GEMINI.md: tell me the installer backs each one up
+   as `<file>.bak-<date>` and replaces it with the generated rulebook. Ask if that is OK. If I
+   want to keep my own rules, offer to merge them into `~/.agents/rules/RULES.md` after the install.
+   If I say no, do not run the installer; ask me how I want to continue.
+3. If I already have skills with the same names as in `skills.tsv`: the installer keeps mine.
+   Ask if I want to keep them (default) or replace them with the upstream versions
+   (`--update-skills`).
+
+STEP 3 - Install
+- Clone the repo into a folder I agree on (suggest `~/agent-setup`):
+  `git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup`
+- Read `install.sh` before running it, and tell me in 3 lines what it will do.
+- Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--update-skills` only if
+  I asked for it). It downloads 13 skills from GitHub and can take a minute or two.
+- If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
+
+STEP 4 - Check that it worked
+- Run `sync-rules --check` (or `~/.local/bin/sync-rules --check`). Every line must say `ok`
+  or `skipped`, and the exit code must be 0.
+- Check that every folder in `~/.claude/skills` has a `SKILL.md`.
+- If omp or agy is installed, check that `~/.omp/agent/skills` and `~/.gemini/config/skills`
+  contain links to `~/.claude/skills`.
+Show me the results. If anything failed, show the exact output and ask me what to do.
+
+STEP 5 - Fill in my owner profile
+- Open `~/.claude/skills/owner-profile/SKILL.md` and follow its section 0: interview me one
+  question at a time and fill in the profile. Do not invent answers; if I skip a question,
+  leave that TODO in place.
+
+STEP 6 - Report
+Tell me: what was installed, what was backed up (with paths), what you skipped, anything that
+failed, and that I should restart my agent so it loads the new rules and skills.
+````
+
+## Manual install
+
+```bash
+git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup
+cd ~/agent-setup
+./install.sh                      # asks which persona
+./install.sh --persona santai-id  # or choose directly
+```
+
+Then open your agent and say **"set up my owner profile"**. Needs `bash`, `git` and `python3`.
+
+The installer is safe to run again: it keeps an existing `RULES.md`, owner profile and skills, and backs up any `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` that `sync-rules` did not write. Add `--update-skills` to refresh the upstream skills.
+
+## Daily use
+
+- **Change a rule:** edit `~/.agents/rules/RULES.md`, then run `sync-rules`. Never edit the generated `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`; they are overwritten.
+- **Per-agent wording:** in the master, `{{key}}` is replaced per agent (see the table in `bin/sync-rules`), and `[[omp]]...[[/omp]]` keeps text only for the listed agents (`claude`, `omp`, `agy`).
+- **Check for drift:** `sync-rules --check` exits 1 if a generated file was edited by hand.
+- **Profile:** when you correct an agent, it writes the lesson into `owner-profile` so every agent learns it.
+
+## Before you rely on it
+
+- The **Shipping** section lets agents commit, push, merge and deploy without asking once checks pass. Remove or soften it in `RULES.md` if you want to approve every push.
+- The rulebook forbids AI attribution in commits (no `Co-Authored-By` lines). Delete that line if you want it.
+- The `owner-profile` you fill in is personal. Don't publish it.
+
+## Skills
+
+| Skill | From | License |
+|---|---|---|
+| code-review, codebase-design, diagnosing-bugs, improve-codebase-architecture, tdd | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| documentation-and-adrs | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT |
+| verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| find-skills | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
+| impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
+| hyperframes | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 |
+| frontend-slides | [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) | MIT |
+| logo-design | [kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill) | MIT |
+| security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT |
+
+The skills are downloaded from these repositories at install time and keep their own licenses. To add or remove one, edit `skills.tsv` and the Skills table in `rules/RULES.md`.
+
+## License
+
+MIT for the files in this repository (rulebook, personas, `sync-rules`, `install.sh`, owner-profile template). See [LICENSE](LICENSE).

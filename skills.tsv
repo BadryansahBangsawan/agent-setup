@@ -1,0 +1,14 @@
+# name	upstream repo	folder in that repo	license
+code-review	mattpocock/skills	skills/engineering/code-review	MIT
+codebase-design	mattpocock/skills	skills/engineering/codebase-design	MIT
+diagnosing-bugs	mattpocock/skills	skills/engineering/diagnosing-bugs	MIT
+improve-codebase-architecture	mattpocock/skills	skills/engineering/improve-codebase-architecture	MIT
+tdd	mattpocock/skills	skills/engineering/tdd	MIT
+documentation-and-adrs	addyosmani/agent-skills	skills/documentation-and-adrs	MIT
+verification-before-completion	obra/superpowers	skills/verification-before-completion	MIT
+find-skills	vercel-labs/skills	skills/find-skills	MIT
+impeccable	pbakaus/impeccable	.claude/skills/impeccable	Apache-2.0
+hyperframes	heygen-com/hyperframes	skills/hyperframes	Apache-2.0
+frontend-slides	zarazhangrui/frontend-slides	plugins/frontend-slides/skills/frontend-slides	MIT
+logo-design	kaankiziltug/logo-design-skill	skills/logo-design	MIT
+security-audit	cloudflare/security-audit-skill	skills/security-audit	MIT
