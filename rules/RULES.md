@@ -76,6 +76,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Prove each change with direct evidence: run the program, the test, the request or the command, and read its output. Reading your own edit back is not proof.
 - The project's own gates pass: lint, types, tests, format. Note the exit codes.
 - The working tree holds only what you meant to change.
+- **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. When you led subagents, do this once more for the merged result of all of them. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
 - Load `verification-before-completion` before the report.
 
 ### 6. Report
@@ -84,7 +85,7 @@ Every final report has the same shape, in this order, even for a one-line task:
 
 1. `Skills: <the skills you loaded>`, or `Skills: none` and the reason.
 2. The outcome in one sentence: done, partly done, or blocked.
-3. What changed: files, services or settings, with paths.
+3. What changed: files, services or settings, with paths, and the docs you updated.
 4. How you verified it: the command and its result.
 5. What is left open: what you skipped, what you could not verify, any risk, and any decision the user must make.
 
