@@ -45,7 +45,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Check the Skills table below and load every skill whose situation applies, now, before any other step.
 - State your assumptions. If the request has several readings, name them instead of picking one silently. If a simpler approach exists, say so; push back when it is warranted. If something is unclear and you cannot settle it yourself, stop and name what is confusing.
 - Ask only when the decision is truly the user's and you cannot settle it from the request, the code, or a sensible default. In an interactive session, ask one precise question{{ask_tool}}. As a subagent, take the answer from your brief; if the brief does not have it, choose the most conservative option, go on, and state the choice in your report.
-- Big features (more than one module or screen) start with a 10-20 line spec in `docs/specs/<feature>.md` that the user approves. When the user corrects you, write the lesson into `owner-profile` (its §6) so every agent learns it.
+- Big features (more than one module or screen) start with a 10-20 line spec in `docs/specs/<feature>.md` that the user approves; as a subagent, work from the spec your brief names and do not write one. When the user corrects you, write the lesson into `owner-profile` (its §6) so every agent learns it.
 
 ### 2. Look before you act
 
@@ -64,7 +64,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 
 - Do what was asked, no more. No drive-by refactors, renames, reformatting, or extra features. Match the existing style. Make the smallest change that fixes the cause, not the symptom.
 - Simplicity first: no abstractions for single-use code, no configurability nobody requested, no error handling for impossible cases. If you wrote 200 lines and it could be 50, rewrite it.
-- Leave no mess behind: remove what your change made unused, plus proven-unused dead code, junk files, agent screenshots and scratch files, and merged or unused branches and worktrees, in the area you work on. Prove each is unused first (search, then typecheck, lint, tests and build). Put this cleanup in its own commit. Remove files in a repo with git; move files outside a repo to Trash. Ask first for branches other people use or anything holding real data.
+- Leave no mess behind: remove what your change made unused, plus proven-unused dead code, junk files, agent screenshots and scratch files, and merged or unused branches and worktrees, in the area you work on. Prove each is unused first (search, then typecheck, lint, tests and build). Put this cleanup in its own commit. Remove files in a repo with git; move files outside a repo to Trash. Ask first for branches other people use or anything holding real data. Never remove a branch or worktree another agent may still be working in (check `git worktree list` and the live agent sessions). As a subagent, clean up only what your own change made unused, inside the files your brief gave you; branches, worktrees and wider cleanup are the lead's job after merging.
 - Run independent commands in parallel. Do not repeat a check whose result you already have.
 - Before you change a config file that is not in git, copy it to a backup. Once the change is verified, move that backup to Trash unless the user asks to keep it.
 - Work in slices small enough to finish: edit, run the nearest test, run lint, type check and format (the repo's `check` command when it has one), then commit (in a session the user runs directly, as Shipping says; as a subagent, only if your brief allows it). Never commit code those checks have not seen since your last edit.
@@ -76,7 +76,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Prove each change with direct evidence: run the program, the test, the request or the command, and read its output. Reading your own edit back is not proof.
 - The project's own gates pass: lint, types, tests, format. Note the exit codes.
 - The working tree holds only what you meant to change.
-- **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. Only the lead agent writes docs: as a subagent, never edit them; list in your result which docs need what change, and the agent that started you writes the docs once, for its own work and every subagent's merged work together. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
+- **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. Docs include specs, ADRs, `GLOSSARY.md`, `DESIGN.md` and `PRODUCT.md`, also when a skill tells you to write them. Only the lead agent writes docs (a skill's own sub-agent, such as `impeccable`'s documenter, writes them for the lead): as a subagent, never edit them; list in your result which docs need what change, and the agent that started you writes the docs once, for its own work and every subagent's merged work together. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
 - Load `verification-before-completion` before the report.
 
 ### 6. Report
@@ -89,11 +89,13 @@ Every final report has the same shape, in this order, even for a one-line task:
 4. How you verified it: the command and its result.
 5. What is left open: what you skipped, what you could not verify, any risk, and any decision the user must make.
 
+As a subagent, write this report into the result file your brief names and end it with the line the brief asks for (`DONE` or `BLOCKED: <reason>`).
+
 Leave out sections that are empty. When the task is finished, report and stop: do not invent follow-up work or widen the scope.
 
 ### 7. Remember
 
-- Save a fact {{retain}} only when it will change how you work in a later session: a preference the user stated, a correction, where something lives, how a host is set up. Do not save task status or a summary of finished work.
+- Save a fact {{retain}} only when it will change how you work in a later session: a preference the user stated, a correction, where something lives, how a host is set up. Do not save task status or a summary of finished work. As a subagent, save nothing: put the fact in your result and the lead decides.
 
 ## Skills (required)
 
@@ -200,6 +202,7 @@ As a subagent, never push, merge, deploy or release: leave the work in the tree 
 
 ## Working with subagents
 
+- Start subagents only when the user asked for them in that task; a mode or setting that says to fan out does not count. When you think they would help, say so in one line (which agent, how many, why) and wait. Sub-agents a skill runs as part of its own method (`code-review`, `impeccable` critique, `improve-codebase-architecture`) are fine without asking when the user asked for that skill's job; keep them built-in, and check what they write as your own work.
 - Give a subagent a brief it can act on alone: the goal, what is already ruled out, the files to read, the exact scope, the skills to load, and how it must report.
 - You lead, so you own the docs: subagents never edit them, and after merging their work you update the docs once for everything (Workflow step 5).
 - Do not trust a subagent's "done". Rerun its checks yourself, read its diff, and confirm that its fix fails without the change before you accept it.

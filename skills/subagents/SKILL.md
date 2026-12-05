@@ -1,6 +1,6 @@
 ---
 name: subagents
-description: Decide when a task needs subagents, which agent to use (your own built-in subagents, omp, agy, Codex or another CLI agent), which omp preset, and how many to start; ask the user whenever they did not say. Then brief, watch, check and clean them up. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
+description: Decide when a task needs subagents, which agent to use (your own built-in subagents, omp, agy, Codex or another CLI agent), and which omp preset (ask the user when they did not say), and how many to start (one per independent piece). Then brief, watch, check and clean them up. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
 ---
 
 # Subagents
@@ -14,7 +14,10 @@ wait for the answer. Never guess an answer the user has to give.
 Do it yourself, without subagents, when the task is a handful of tool calls, a lookup whose
 target you know, or a change in one or two files.
 
-Use subagents only when at least one is true:
+Start subagents only when the user asked for them in this task. Otherwise, when one of the
+reasons below holds, say so in one line (which agent, how many, why) and wait for a yes.
+
+Subagents are worth it only when at least one is true:
 
 - the work splits into pieces that can run **at the same time** without touching the same lines;
 - answering means reading across many files, and you only need the conclusion;
@@ -31,7 +34,8 @@ If you are yourself a subagent, do not start more subagents unless your brief sa
 
 This step is for work you decide to hand off. When another skill tells you to run sub-agents
 as part of its own method (for example `code-review`, `codebase-design`, `security-audit`,
-`impeccable`), use your built-in subagents for that without asking.
+`impeccable`), use your built-in subagents for that without asking, as long as the user asked
+for that skill's job. They work for you: check what they write as your own work.
 
 1. **The user named one** ("spawn agy", "pakai omp", "use Codex"): use exactly that one. Go to
    step 3.
@@ -98,8 +102,10 @@ lines. Every brief has these five parts:
 2. **Where to start**: the absolute path of the project (or its worktree) it works in, the
    files, folders or links, and what has been ruled out already.
 3. **Limits**: what it must not touch. It may commit on its own branch only if you allow it. It
-   never pushes, merges or deploys, and never edits the project's docs (`README`,
-   `CLAUDE.md`/`AGENTS.md`, `docs/`): you write those. How long to spend.
+   never pushes, merges or deploys. It never edits the project's docs (`README`,
+   `CLAUDE.md`/`AGENTS.md`, `docs/`, specs, ADRs, `GLOSSARY.md`, `DESIGN.md`): you write those.
+   It cleans up only inside its own files, never removes branches or worktrees, and saves no
+   memory. How long to spend.
 4. **Skills to load**: for example `tdd` for a fix in a tested project.
 5. **Result**: the file to write the result to, what to put in it (always including which
    docs need what change because of its work, or "no doc change"), and a last line that is
