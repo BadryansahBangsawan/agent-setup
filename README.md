@@ -11,7 +11,7 @@ What you get:
 | `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
-| 13 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
+| 29 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
 ## Quick start: let your AI agent do it
 
@@ -58,7 +58,7 @@ STEP 3 - Install
   `git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup`
 - Read `install.sh` before running it, and tell me in 3 lines what it will do.
 - Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--update-skills` only if
-  I asked for it). It downloads 13 skills from GitHub and can take a minute or two.
+  I asked for it). It downloads 29 skills from GitHub and can take a few minutes.
 - If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
 - The `subagents` skill works with any agent. Only its omp part (`omp-spawn`) needs omp and the
   Herdr terminal app, plus omp presets named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in
@@ -178,9 +178,16 @@ For omp, `omp-spawn` needs [omp](https://github.com/can1357/oh-my-pi) and the He
 
 | Skill | From | License |
 |---|---|---|
-| code-review, codebase-design, diagnosing-bugs, improve-codebase-architecture, tdd | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| code-review, codebase-design, diagnosing-bugs, improve-codebase-architecture, tdd, grilling, domain-modeling, to-spec | [mattpocock/skills](https://github.com/mattpocock/skills) | MIT |
+| architecture-review | [getsentry/warden](https://github.com/getsentry/warden) | Apache-2.0 |
+| cloudflare, web-perf | [cloudflare/skills](https://github.com/cloudflare/skills) | Apache-2.0 |
+| hono | [honojs/skills](https://github.com/honojs/skills) | MIT |
+| tanstack-start-best-practices, tanstack-query-best-practices | [deckardger/tanstack-agent-skills](https://github.com/deckardger/tanstack-agent-skills) | MIT |
+| playwright-cli | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | Apache-2.0 |
+| navigation-3, jetpack-compose-performance, r8-analyzer, anr-audit-and-fix | [android/skills](https://github.com/android/skills) | Apache-2.0 |
+| mcp-builder | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 |
 | documentation-and-adrs | [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) | MIT |
-| verification-before-completion | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+| verification-before-completion, using-git-worktrees | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
 | find-skills | [vercel-labs/skills](https://github.com/vercel-labs/skills) | MIT |
 | impeccable | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
 | hyperframes | [heygen-com/hyperframes](https://github.com/heygen-com/hyperframes) | Apache-2.0 |

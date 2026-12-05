@@ -106,9 +106,19 @@ Leave out sections that are empty. When the task is finished, report and stop: d
 | Building or restyling a page, a component, or a layout | `impeccable` |
 | A request to review a diff, a branch, or a pull request against its spec and the repo's standards | `code-review` |
 | Designing or changing a module's interface, or a refactor that moves code between modules | `codebase-design` |
-| A request to scan a codebase for architecture problems | `improve-codebase-architecture` |
+| A request to scan a codebase for architecture problems, or to check whether AI-written code has grown messy | `architecture-review` (health check), then `improve-codebase-architecture` (fixes) |
+| Naming things in a project's domain, writing a `GLOSSARY.md`, or stress-testing a plan with the user | `domain-modeling`, `grilling` |
+| Turning an agreed discussion into a written spec | `to-spec` |
 | Recording an architecture decision, documenting a public API change, or checking whether docs drifted from the code | `documentation-and-adrs` |
 | A security question, a security review, or a hunt for vulnerabilities | `security-audit` |
+| Choosing or building on Cloudflare (Workers, D1, R2, KV, Queues, AI), or a Cloudflare error page | `cloudflare` |
+| A slow website, Core Web Vitals, or a Lighthouse score | `web-perf` |
+| An API or server built with Hono | `hono` |
+| A full-stack app with TanStack Start, or data fetching with TanStack Query | `tanstack-start-best-practices`, `tanstack-query-best-practices` |
+| Testing or checking a web page in a real browser, or writing Playwright tests | `playwright-cli` |
+| Android: Navigation 3, slow Compose screens, R8/ProGuard keep rules, or ANRs | `navigation-3`, `jetpack-compose-performance`, `r8-analyzer`, `anr-audit-and-fix` |
+| Building an MCP server | `mcp-builder` |
+| Feature work that needs its own branch folder, or several agents in one repo | `using-git-worktrees` |
 | A video made with HyperFrames | `hyperframes` |
 | A logo, wordmark, app icon, or favicon | `logo-design` |
 | A slide deck built as HTML | `frontend-slides` |
