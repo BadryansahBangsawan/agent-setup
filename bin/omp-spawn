@@ -80,6 +80,11 @@ def write_overlays(presets):
     return paths
 
 
+# Every session starts as `sh -c 'cd "$0" && exec "$@"' <project> omp ...`: pane.split has no folder
+# argument, so this is how a split pane works in the project instead of the caller's folder.
+CD_WRAP = ["/bin/sh", "-c", 'cd "$0" && exec "$@"']
+
+
 def live_presets(cwd=None):
     """Count live omp sessions per preset (by preset label, else overlay file name); with cwd,
     only sessions working in that project folder."""
@@ -87,12 +92,15 @@ def live_presets(cwd=None):
     for t in run_json(HC, "ls", "--json", check=False).get("terminals", []):
         if t.get("state") != "live":
             continue
-        if cwd and os.path.realpath(t.get("cwd") or "") != os.path.realpath(cwd):
-            continue
         info = run_json(HC, "get", t["address"], "--json", check=False)
+        args = info.get("argv") or []
+        # Herdr reports the launch folder; sessions started through CD_WRAP work in args[3].
+        project = args[3] if args[:3] == CD_WRAP and len(args) > 3 else t.get("cwd") or ""
+        if cwd and os.path.realpath(project) != os.path.realpath(cwd):
+            continue
         preset = (info.get("labels") or {}).get("preset")
         if not preset:
-            files = [os.path.basename(a) for a in info.get("argv", []) if a.startswith(PRESET_DIR)]
+            files = [os.path.basename(a) for a in args if a.startswith(PRESET_DIR)]
             preset = files[0][:-4].upper() if files else None
         if preset:
             live[preset] = live.get(preset, 0) + 1
@@ -300,14 +308,17 @@ def main():
     if a.count < 1:
         die("count must be at least 1")
     task = a.task or (f"Read {os.path.abspath(a.brief)} and do what it says." if a.brief else None)
-    cwd = os.path.abspath(a.cwd)
+    cwd = os.path.abspath(os.path.expanduser(a.cwd))
+    if not os.path.isdir(cwd):
+        die(f"--cwd {cwd} is not a folder")
 
     presets = (a.presets or os.environ.get("OMP_SPAWN_PRESETS") or " ".join(POWER)).split()
     plan = plan_presets(presets, a.count, a.super, cwd)
     overlays = write_overlays(sorted(set(plan)))
     # SUPER sessions run with the advisor on (it reviews each turn with the preset's advisor
     # model).
-    argv = lambda p: [OMP, "--config", overlays[p]] + (["--advisor"] if p.upper().startswith("SUPER") else [])
+    argv = lambda p: CD_WRAP + [cwd, OMP, "--config", overlays[p]] + (
+        ["--advisor"] if p.upper().startswith("SUPER") else [])
 
     caller = None if a.new_tab else caller_place()
     # Subagents an earlier omp-spawn put beside the caller count too: 2 now and 3 later are 5,

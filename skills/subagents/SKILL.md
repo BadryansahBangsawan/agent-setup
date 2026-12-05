@@ -114,7 +114,7 @@ worktree needs no permission from the user.
 | Agent | Command | Notes |
 |---|---|---|
 | Built-in subagents (Claude Code's Agent tool, or your harness's equivalent) | The Agent tool, with the brief as the prompt | Pick the cheapest model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh` or `max`. |
-| omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd <folder> --brief <file>` | Read `references/omp.md` first. Add `--super` for one SUPER session. |
+| omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd <project root> --brief <file>` | Read `references/omp.md` first. Always pass `--cwd` with the project root; the default is your shell's folder, not the project. Add `--super` for one SUPER session. |
 | omp without Herdr | `cd <folder> && omp -p --preset <preset> "$(cat <brief file>)" > <log> 2>&1 &` | One process per subagent. Leave out `--preset` if the user chose no preset. |
 | agy (Antigravity CLI) | `cd <folder> && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. |
 | Codex | `cd <folder> && codex exec "$(cat <brief file>)" > <log> 2>&1 &` | Check `codex exec --help` if a flag fails. |

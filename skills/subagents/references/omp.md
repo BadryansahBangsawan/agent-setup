@@ -71,7 +71,14 @@ omp-spawn <count> --presets "<preset> <preset>" [--super] --name <name> --cwd <f
 ```
 
 - `--name`: tab and pane name prefix. Say what the group does (`research`, `fix-login`).
-- `--cwd`: the folder the sessions work in (default: the current one).
+- `--cwd`: the project folder the sessions work in. Always pass it, as the project root: the
+  default is your shell's current folder, which is often not the project (your home, `/`, or
+  another repo). It must exist, or `omp-spawn` stops. Every session is started as
+  `sh -c 'cd "$0" && exec "$@"' <project> omp ...`, because Herdr's `pane.split` has no folder
+  argument and a split pane would otherwise start in the caller's folder.
+- To check where a session works, read its `argv` in `hc get <address> --json`: the folder is the
+  4th entry. The `cwd` that `hc ls` and `hc get` show is the folder Herdr launched it from (often
+  `/`), not the project, so do not judge by it.
 - `--task`: the first message for every session. `--brief <file>`: every session is told to read
   that file and do what it says. Leave both out to start idle sessions and send tasks later.
 - `--presets`: the presets the user chose (step 3 of `SKILL.md`). One name is fine: `--presets "POWER-1"`.
