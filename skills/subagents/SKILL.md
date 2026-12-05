@@ -142,7 +142,7 @@ else (your home, `/`, another repo), so never rely on it:
 | Built-in subagents (Claude Code's Agent tool, or your harness's equivalent) | The Agent tool, with the brief as the prompt | Pick the cheapest model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh` or `max`. |
 | omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd "<project>" --brief <file>` | Read `references/omp.md` first. Always pass `--cwd`; the default is your shell's folder, not the project. Add `--super` for one SUPER session. |
 | omp without Herdr | `cd "<project>" && omp -p --preset <preset> "$(cat <brief file>)" > <log> 2>&1 &` | One process per subagent. Leave out `--preset` if the user chose no preset. |
-| agy (Antigravity CLI) | `cd "<project>" && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. |
+| agy (Antigravity CLI) | `cd "<project>" && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. Print mode cannot answer approval prompts, so it waits until the timeout unless `"toolPermission": "always-proceed"` is set in `~/.gemini/antigravity-cli/settings.json` (or the command adds `--dangerously-skip-permissions`). |
 | Codex | `cd "<project>" && codex exec "$(cat <brief file>)" > <log> 2>&1 &` | Check `codex exec --help` if a flag fails. |
 | Claude Code CLI | `cd "<project>" && claude -p "$(cat <brief file>)" > <log> 2>&1 &` | |
 | Gemini CLI | `cd "<project>" && gemini -p "$(cat <brief file>)" > <log> 2>&1 &` | |
@@ -182,11 +182,12 @@ A subagent's `DONE` is a claim, not proof. Before you accept it:
 
 1. Rerun its checks yourself: the tests, lint, or the command it says works. Read its diff.
 2. For a big change (several files or modules, a new feature, anything touching money, data or
-   security), have a **different** agent review it, read-only: any agent other than the one that wrote
-   it (omp, agy, a built-in subagent, ...). For example with agy:
+   security), have a **different** agent review it, read-only: any agent other than the one
+   that wrote it (omp, agy, a built-in subagent, ...). For example with agy (`plan` mode keeps it
+   read-only; skipping permissions lets it run `git diff` without a prompt nobody can answer):
 
 ```sh
-cd "<project>" && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
+cd "<project>" && agy --mode plan --dangerously-skip-permissions --print-timeout 600s -p "$(cat <<'EOF'
 Review the uncommitted changes in this repository (git diff, plus new untracked files) against
 this task: <the task from the brief>. Read only; change nothing. List only real problems:
 bugs, missed requirements, broken or missing tests, security issues, each with file:line and

@@ -184,6 +184,8 @@ The `subagents` skill decides when to delegate, asks which agent to use when you
 
 For omp, `omp-spawn` needs [omp](https://github.com/can1357/oh-my-pi) and the Herdr terminal app. Define three presets under `modelPresets` in `~/.omp/agent/config.yml`: `POWER-1` and `POWER-2` (everyday workers) and `SUPER-1` (stronger planner/advisor). Then `omp-spawn 2 --cwd "<project>" --task "..."` opens two workers beside you, both working in that project folder (always pass `--cwd`; the default is your current folder). Details: `skills/subagents/references/omp.md`.
 
+For agy as a subagent, agy's print mode cannot answer its own approval prompts, so set `"toolPermission": "always-proceed"` in `~/.gemini/antigravity-cli/settings.json` (the same as `--dangerously-skip-permissions`; see agy's `docs/permissions.md`). Without it, an agy subagent waits on the first command until its timeout.
+
 ## Before you rely on it
 
 - The **Shipping** section lets agents commit, push, merge and deploy without asking once checks pass. Remove or soften it in `RULES.md` if you want to approve every push.
