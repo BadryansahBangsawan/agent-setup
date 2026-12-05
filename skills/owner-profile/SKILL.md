@@ -75,4 +75,4 @@ This folder is shared by Claude Code, omp and agy, so a lesson written by one ag
 
 ## 7. Their setup in one paragraph
 
-TODO: where code lives, main languages and frameworks, where things deploy, commit style. Rules live in the master `~/.agents/rules/RULES.md` (edit it, then run `sync-rules`; never edit the generated `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`); skills live in `~/.claude/skills` and are linked into omp and agy.
+TODO: where code lives, main languages and frameworks (and any stack preferences, for example "fastest option per layer"), where things deploy, commit style. Rules live in the master `~/.agents/rules/RULES.md` (edit it, then run `sync-rules`; never edit the generated `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`); skills live in `~/.claude/skills` and are linked into omp and agy.

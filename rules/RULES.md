@@ -29,6 +29,12 @@ How every agent (Claude Code, omp, agy) works for the user, in every project. A 
 
 Before telling the user how a live system behaves with real data (payments, payroll, stock, prices, messages sent), reproduce it with a test or read the live rows. Docs and code reading alone are not enough. Say plainly when you have not checked.
 
+## Research first
+
+- **Unsure of an answer:** if you are not sure a fact, API, version, price, limit or best practice is right, research it before you answer: the official docs, the code, the live system, or a web search. Cite the sources. If it is still unclear after that, say so plainly.
+- **Before building a feature:** research how this kind of feature is best done, for performance, security and the established pattern, before you write code. Examples: roles and permissions use RBAC, AI features use a proven framework and infrastructure, background work uses a real queue, hot reads get caching. Choose the best-in-class option (and follow any stack preferences in `owner-profile`), and tell the user in one line what you chose and why, with sources.
+- Small bug fixes, one-line changes and tasks whose approach the user already fixed skip the feature research.
+
 ## Workflow
 
 Every task goes through the same seven steps, in order. Small tasks go through them quickly; they do not skip them.
