@@ -182,7 +182,7 @@ The installer is safe to run again: it keeps an existing `RULES.md`, owner profi
 The `subagents` skill decides when to delegate, asks which agent to use when you did not say
 (built-in subagents, omp, agy, Codex, ...), and starts as many as the work needs.
 
-For omp, `omp-spawn` needs [omp](https://github.com/can1357/oh-my-pi) and the Herdr terminal app. Define three presets under `modelPresets` in `~/.omp/agent/config.yml`: `POWER-1` and `POWER-2` (everyday workers) and `SUPER-1` (stronger planner/advisor). Then `omp-spawn 2 --task "..."` opens two workers beside you. Details: `skills/subagents/references/omp.md`.
+For omp, `omp-spawn` needs [omp](https://github.com/can1357/oh-my-pi) and the Herdr terminal app. Define three presets under `modelPresets` in `~/.omp/agent/config.yml`: `POWER-1` and `POWER-2` (everyday workers) and `SUPER-1` (stronger planner/advisor). Then `omp-spawn 2 --cwd "<project>" --task "..."` opens two workers beside you, both working in that project folder (always pass `--cwd`; the default is your current folder). Details: `skills/subagents/references/omp.md`.
 
 ## Before you rely on it
 
