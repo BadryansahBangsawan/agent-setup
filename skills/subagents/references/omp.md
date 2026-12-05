@@ -4,17 +4,20 @@ Read this when the agent you spawn is omp. It needs omp, the Herdr app, and `omp
 
 ## 1. Presets
 
-Presets live under `modelPresets` in `~/.omp/agent/config.yml`. Define three: `POWER-1` and
-`POWER-2` (your everyday worker models) and `SUPER-1` (a stronger planner or advisor for the
-heavier work). `omp-spawn` starts every SUPER session with the advisor on (`--advisor`). Read the
-presets again if the user changes them.
+Presets live under `modelPresets` in `~/.omp/agent/config.yml`. Which preset to use is the
+user's choice: if they did not name one, ask them (`SKILL.md`, step 3). A common setup is
+`POWER-1` and `POWER-2` for everyday work and `SUPER-1` for heavier work, but the names are
+whatever the user defined.
 
-If your omp presets cannot read images, tell workers never to open image files; do screenshot and design comparisons yourself.
-
-**At most one SUPER per project**: in one project (one `--cwd` folder) never run more than one
-SUPER session at a time; every other session there is POWER-1 or POWER-2. `omp-spawn --super`
-gives the first session SUPER-1 and refuses a second one in the same project. Use SUPER only when
-POWER failed or the task needs real planning.
+- `--presets "A B"` picks the presets `omp-spawn` alternates between (default: `POWER-1 POWER-2`).
+  Each new session takes the one with fewer live omp sessions on this machine.
+- `--super` makes the first session `SUPER-1` and starts it with the advisor on (`--advisor`).
+- A name that is not under `modelPresets` stops `omp-spawn` before any pane opens:
+  `preset X not found under modelPresets`. List the presets and ask the user again.
+- **At most one SUPER per project**: in one project (one `--cwd` folder) never run more than one
+  session whose preset starts with `SUPER`. `omp-spawn` gives the extra ones the other presets.
+- Never run `/modelpreset switch` inside a subagent: it changes every omp session at once.
+- If the chosen presets cannot read images, tell the subagents never to open image files.
 
 ## 2. Where the panes go (hard rule)
 
@@ -64,27 +67,26 @@ behaviour for every agent, not a layout bug.
 ## 3. Spawn
 
 ```sh
-omp-spawn <count> [--super] --name <name> --cwd <folder> [--task "<text>" | --brief <file>]
+omp-spawn <count> --presets "<preset> <preset>" [--super] --name <name> --cwd <folder> [--task "<text>" | --brief <file>]
 ```
 
 - `--name`: tab and pane name prefix. Say what the group does (`research`, `fix-login`).
 - `--cwd`: the folder the sessions work in (default: the current one).
 - `--task`: the first message for every session. `--brief <file>`: every session is told to read
   that file and do what it says. Leave both out to start idle sessions and send tasks later.
-- `--super`: the first session is SUPER-1 (one per project; the rest are POWER).
+- `--presets`: the presets the user chose (step 3 of `SKILL.md`). One name is fine: `--presets "POWER-1"`.
+- `--super`: the first session is SUPER-1 (one per project; the rest use `--presets`).
 - `--new-tab` (only on request for 4 or fewer; more than 4 always get a new tab), `--space <id>` for that tab's space, `--show` to switch to it.
 - `--no-watch`: no finish notes (you wait on them yourself).
 
 It prints one line per session: address (`t1a`), pane name (`research-1`), preset, tab id.
 Keep the addresses; every later command uses them.
 
-**Presets.** Each new session takes the POWER preset that has fewer live omp sessions on this
-machine; ties go to the first. With `--super` the first session is SUPER-1 unless the project
-already has one running. From zero: 2 sessions = 1 + 1, 3 = 2 + 1, 4 = 2 + 2. With 4
-sessions the first preset is the left grid column. The presets live under `modelPresets` in
-`~/.omp/agent/config.yml`; `omp-spawn` writes each to `~/.omp/presets/<preset>.yml` and starts
-the session with `omp --config <that file>`. Never run `/modelpreset switch` inside a subagent:
-it changes every omp session at once.
+**How presets are shared out.** Each new session takes the preset from `--presets` that has
+fewer live omp sessions on this machine; ties go to the first. From zero with two presets:
+2 sessions = 1 + 1, 3 = 2 + 1, 4 = 2 + 2. With `--super` the first session is SUPER-1 unless the
+project already has one running. `omp-spawn` writes each preset to `~/.omp/presets/<preset>.yml`
+and starts the session with `omp --config <that file>`.
 
 ## 4. Finish notes, talking, reading
 

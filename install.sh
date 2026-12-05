@@ -3,7 +3,8 @@
 #
 #   ./install.sh                       interactive: asks which persona to use
 #   ./install.sh --persona santai-id   non-interactive (personas: see personas/)
-#   ./install.sh --update-skills       also replace upstream skills that are already installed
+#   ./install.sh --update-skills       also replace installed skills with the newest versions
+#                                      (never owner-profile)
 #
 # Safe to run again: existing files are kept, and rulebooks that sync-rules did not write are
 # backed up before they are replaced.
@@ -16,7 +17,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --persona) PERSONA="${2:-}"; shift 2 ;;
     --update-skills) UPDATE_SKILLS=1; shift ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -60,12 +61,14 @@ for tool in sync-rules omp-spawn; do
 done
 
 # 3. This repo's own skills: the owner-profile template and subagents.
-#    An existing folder is never overwritten (a filled-in profile stays yours).
+#    An existing folder is kept; with --update-skills it is replaced, except owner-profile,
+#    which holds your own answers and is never overwritten.
 for dir in "$ROOT"/skills/*/; do
   name="$(basename "$dir")"
-  if [ -e "$SKILLS/$name" ]; then
+  if [ -e "$SKILLS/$name" ] && { [ "$UPDATE_SKILLS" -eq 0 ] || [ "$name" = owner-profile ]; }; then
     echo "kept     $SKILLS/$name (already exists)"
   else
+    rm -rf "$SKILLS/$name"
     cp -R "$dir" "$SKILLS/$name"
     echo "written  $SKILLS/$name"
   fi

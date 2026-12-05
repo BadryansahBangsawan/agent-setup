@@ -1,95 +1,158 @@
 ---
 name: subagents
-description: Decide when a task needs subagents, which agent to use (Claude Code's own subagents, omp, agy, Codex or any other CLI agent; ask the user when they did not say), how many to start, and how to brief, watch, check and clean them up. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
+description: Decide when a task needs subagents, which agent to use (your own built-in subagents, omp, agy, Codex or another CLI agent), which omp preset, and how many to start; ask the user whenever they did not say. Then brief, watch, check and clean them up. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
 ---
 
-# Subagents: whether, which agent, how many
+# Subagents
 
-Four questions, in this order: should anyone else do this at all, which agent, how many, and
-how to start them. Then brief them, watch them, check their work, and clean up.
+Follow the steps in order. Do not skip a step. Whenever this file says **ask the user**, ask one
+short question in the user's language, list the choices, put your recommendation first, and
+wait for the answer. Never guess an answer the user has to give.
 
-## 1. Delegate only when it pays
+## Step 1. Should anyone else do this at all?
 
-A subagent costs tokens, memory and your time reading its result back. It knows only what your
-brief says, and its mistakes sound as confident as its findings.
+Do it yourself, without subagents, when the task is a handful of tool calls, a lookup whose
+target you know, or a change in one or two files.
 
-Do it yourself when the task is a handful of tool calls, a lookup whose target you know, or a
-change in one or two files. Delegate when at least one holds:
+Use subagents only when at least one is true:
 
 - the work splits into pieces that can run **at the same time** without touching the same lines;
 - answering means reading across many files, and you only need the conclusion;
 - it is long, mechanical work whose result a test or script can check;
-- you need an independent review that is not anchored on your own reasoning.
+- you need an independent review that is not anchored on your own reasoning;
+- the user asked you to spawn subagents.
 
-If you cannot write a clear brief (section 5), you do not understand the task well enough to
-hand it off yet.
+If the user asked to spawn but did not say **what the subagents should do**, ask the user for
+the task first.
 
-## 2. Which agent: ask when the user did not say
+If you are yourself a subagent, do not start more subagents unless your brief says you may.
 
-- **The user named an agent** ("spawn agy", "use omp", "pakai Codex"): use exactly that one.
-- **The user did not name one**: do not pick for them. First check which agents this machine
-  has (your own built-in subagents, if your harness has them, and `command -v omp agy codex
-  claude gemini`), then ask the user one short question listing only the ones you found, with
-  your recommendation first. Example: "Mau spawn pakai apa? omp (Recommended), agy, atau
-  subagent bawaan Claude?"
-- Keep their answer for the rest of the session; do not ask again for the next group unless the
-  task is very different.
-- If the user names an agent you do not know how to start, ask them for the command instead of
-  guessing.
+## Step 2. Which agent?
 
-## 3. How many: as many as the work needs
+1. **The user named one** ("spawn agy", "pakai omp", "use Codex"): use exactly that one. Go to
+   step 3.
+2. **The user did not name one**: find out what this machine has. Run:
 
-- **The user gave a number**: use it.
-- **They did not**: count the independent pieces and start **one subagent per piece**, not one
-  per idea. Two pieces that touch the same files are one piece. Do not start extras "just in
-  case". Tell the user in one line how many you start and why ("3 subagents: one per module").
-- If the pieces are more than about 6, start the first batch, check the results, then start the
-  next; a dozen parallel workers produce more results than you can verify.
+   ```sh
+   for a in omp agy codex claude gemini; do command -v "$a" >/dev/null && echo "$a"; done
+   ```
 
-## 4. Start them
+   Also count your own built-in subagents if your harness has them (in Claude Code: the Agent
+   tool).
+3. **Ask the user** which one to use, listing only what you found. Example:
+   "Mau spawn pakai apa? 1) omp (Recommended) 2) agy 3) subagent bawaan Claude".
+4. **The agent the user named is not installed**: tell them, and ask which of the installed
+   ones to use instead. Do not install anything without asking.
+5. **You do not know how to start the agent they named**: run its `--help`; if that does not
+   make it clear, ask the user for the exact command.
 
-| Agent | How to start it | Notes |
+Keep the answer for the rest of the session. Do not ask again for the next group unless the user
+changes it or the task is very different.
+
+## Step 3. omp only: which preset?
+
+Skip this step if the agent is not omp.
+
+1. List the presets:
+
+   ```sh
+   python3 -c 'import re,os;p=os.path.expanduser("~/.omp/agent/config.yml");t=open(p).read() if os.path.exists(p) else "";m=re.search(r"^modelPresets:\n((?:[ ]{2,}.*\n|[ \t]*\n)*)",t,re.M);print(" ".join(l.strip().rstrip(":") for l in (m.group(1) if m else "").split("\n") if re.match(r"^  [^ ].*:\s*$",l)) or "NO PRESETS")'
+   ```
+
+2. **The user named a preset** ("pakai SUPER-1", "preset hack"): use it, if it is in the list.
+   If it is not in the list, tell them and ask again.
+3. **The user did not name one**: **ask the user** which preset(s) to use, listing the names
+   from step 1. If both `POWER-1` and `POWER-2` exist, recommend them as the default pair.
+4. **The list says `NO PRESETS`**: tell the user. Ask whether to start omp with its normal
+   model (no preset), or to set up presets first (then help them add `modelPresets` to
+   `~/.omp/agent/config.yml`; do not choose models for them).
+5. A preset whose name starts with `SUPER` is the heavy one: **at most one SUPER session per
+   project folder at a time**. If the user asks for more, start one SUPER and use their other
+   chosen preset for the rest, and tell them why.
+
+## Step 4. How many?
+
+1. **The user gave a number**: use it. If there are fewer independent pieces than that number,
+   say so and **ask the user** whether to split the work smaller or start fewer.
+2. **The user gave no number**: count the independent pieces of work. Start **one subagent per
+   piece**. Two pieces that edit the same files are one piece. Do not start extras "just in
+   case".
+3. Tell the user in one line how many you start and why, for example
+   "Gue spawn 3 omp (POWER-1/POWER-2): satu per modul."
+4. More than 6 pieces: start a first batch of up to 6, check the results, then start the next.
+5. Each omp session uses about 0.5 GB of memory. If the user asked for more than 8, say what it
+   costs (memory, quota) and ask whether to continue.
+
+## Step 5. Write the brief
+
+A subagent knows only what you send it. Write the brief to a file (for example
+`<repo>/.briefs/<name>.md`, or a temporary folder outside the repo) when it is longer than a few
+lines. Every brief has these five parts:
+
+1. **Goal and done-check**: what to do and how to tell it is done (a test passes, a file
+   exists, a question is answered).
+2. **Where to start**: the files, folders or links, and what has been ruled out already.
+3. **Limits**: what it must not touch. It may commit on its own branch only if you allow it. It
+   never pushes, merges or deploys. How long to spend.
+4. **Skills to load**: for example `tdd` for a fix in a tested project.
+5. **Result**: the file to write the result to, what to put in it, and a last line that is
+   exactly `DONE` or `BLOCKED: <reason>`.
+
+Never put secrets, passwords or tokens in a brief. Refer to where a key lives instead.
+
+When several subagents work in the same repo, give each its own git worktree
+(`git worktree add ../<repo>-<name> -b <name>`) or its own files, so they never edit the same
+lines.
+
+## Step 6. Start them
+
+| Agent | Command | Notes |
 |---|---|---|
-| Your own built-in subagents (Claude Code's Agent tool, or your harness's equivalent) | The Agent tool with the brief as the prompt | Pick the cheapest model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh` or `max`. |
-| omp | `omp-spawn <count> --name <name> --cwd <folder> --brief <file>` | Read `references/omp.md` first: presets, Herdr layout, finish notes, cleanup. |
-| agy (Antigravity CLI) | `cd <folder> && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | Headless; one process per subagent. All agy sessions on one machine share one Google sign-in, so do not mix accounts. |
-| Codex, Claude Code, Gemini CLI or another CLI | Its non-interactive mode, for example `codex exec "<task>"`, `claude -p "<task>"`, `gemini -p "<task>"`, run in the background with output to a log | If you are not sure of the flags, run its `--help` or ask the user. |
+| Built-in subagents (Claude Code's Agent tool, or your harness's equivalent) | The Agent tool, with the brief as the prompt | Pick the cheapest model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh` or `max`. |
+| omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd <folder> --brief <file>` | Read `references/omp.md` first. Add `--super` for one SUPER session. |
+| omp without Herdr | `cd <folder> && omp -p --preset <preset> "$(cat <brief file>)" > <log> 2>&1 &` | One process per subagent. Leave out `--preset` if the user chose no preset. |
+| agy (Antigravity CLI) | `cd <folder> && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. |
+| Codex | `cd <folder> && codex exec "$(cat <brief file>)" > <log> 2>&1 &` | Check `codex exec --help` if a flag fails. |
+| Claude Code CLI | `cd <folder> && claude -p "$(cat <brief file>)" > <log> 2>&1 &` | |
+| Gemini CLI | `cd <folder> && gemini -p "$(cat <brief file>)" > <log> 2>&1 &` | |
+| Anything else | Its non-interactive mode, in the background, output to a log | Unsure of the command: ask the user. |
 
-Run each subagent in the folder it works in. When several work on the same repo, give each its
-own git worktree or its own files so they do not edit the same lines.
+How to know you are inside Herdr: the environment variable `HC_TERMINAL_ID` is set
+(`echo "$HC_TERMINAL_ID"` prints something like `t1a`). If it is empty, use the "omp without
+Herdr" row.
 
-## 5. Brief
+Give each log a clear name (`<name>-1.log`, `<name>-2.log`) and write down which subagent does
+which piece.
 
-A subagent knows only what you send it. Put anything longer than a few lines in a file. A good
-brief has:
+## Step 7. Watch them
 
-1. The goal and how to tell it is done (a test that passes, a file that exists, a question
-   answered).
-2. The files, folders or links to start from, and what has been ruled out already.
-3. Limits: what it must not touch, whether it may commit on its branch (subagents never push,
-   merge or deploy), how long to spend.
-4. Which skills it must load (for example `tdd` for a fix in a tested project).
-5. Where to write the result (a file path) and what to put in it, ending with a clear last line
-   such as `DONE` or `BLOCKED: <reason>`.
+- **Built-in subagents** report back to you when they finish.
+- **omp in Herdr**: `omp-spawn` types a line `[omp-spawn] ...` into your terminal each time one
+  stops. That line is a notification, not the user. See `references/omp.md`.
+- **Background processes** (omp `-p`, agy, Codex, ...): wait until the process exits
+  (`wait <pid>`, or check `ps -p <pid>` from time to time), then read the log and the result
+  file. Do not check in a tight loop.
 
-## 6. Watch and read
+| What happens | What you do |
+|---|---|
+| It ends with `DONE` | Go to step 8. |
+| It ends with `BLOCKED: <reason>` | If your brief or the code answers it, answer it (send a follow-up or restart it with a better brief). If only the user can answer, **ask the user**. |
+| It asks a question in the middle | Same as BLOCKED. |
+| It errors (quota, rate limit, model error, crash) | Read the error. Do not retry more than once. Quota or rate limit: tell the user and ask whether to wait, switch preset/agent, or stop. |
+| It runs much longer than expected and shows no progress | Read its log or screen. If it is stuck, interrupt it, and restart once with a smaller task. |
+| It finished but wrote no result file, or no `DONE` line | Treat it as not done. Read its log to see why. |
+| It changed files outside its brief | Do not keep those changes. Restore them and tell the user. |
+| Two subagents edited the same file | Stop and compare; keep one version, then redo the other piece on top of it. |
+| The user asks to stop | Stop every subagent you started (step 9) and report what was finished. |
 
-- Built-in subagents report back to you when they finish.
-- omp: `omp-spawn` types a note into your terminal when each one stops (`references/omp.md`).
-- Background CLI agents (agy, Codex, ...): wait for the process to exit, then read its log and
-  its result file. Do not poll in a tight loop; check when it should be done.
+## Step 8. Check the work
 
-Answer a blocked subagent with what it needs, or reassign the piece. On an error, read why
-before you resend.
+A subagent's `DONE` is a claim, not proof. Before you accept it:
 
-## 7. Check the work
-
-A subagent's `DONE` is a claim. Before you accept it:
-
-1. Rerun its checks yourself (tests, lint, the command it says works) and read its diff.
+1. Rerun its checks yourself: the tests, lint, or the command it says works. Read its diff.
 2. For a big change (several files or modules, a new feature, anything touching money, data or
-   security), have a **different** agent review it read-only, for example agy reviewing omp's
-   work:
+   security), have a **different** agent review it, read-only. For example agy reviewing the
+   work of omp:
 
 ```sh
 cd <repo> && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
@@ -101,10 +164,16 @@ EOF
 )" < /dev/null
 ```
 
-Treat the reviewer's findings as claims too: check each one in the code before you act on it.
+3. Treat the reviewer's findings as claims too: check each one in the code before you act on it.
+4. Some models cannot read images. Do screenshot and design comparisons yourself.
 
-## 8. Clean up
+## Step 9. Clean up
 
-When the group's work is finished and read: stop the processes you started, close their panes
-or tabs (for omp see `references/omp.md`), and remove worktrees, logs and brief files you no
-longer need. Leave sessions the user is still looking at, or that someone else started, alone.
+When the work is finished and read:
+
+1. Stop the processes you started (`kill <pid>`), or close their panes or tabs (omp in Herdr:
+   `references/omp.md`, section 5).
+2. Remove the worktrees, logs and brief files you no longer need.
+3. Never stop sessions the user is still looking at, or that someone else started.
+4. Report to the user: which subagents ran, what each produced, what you checked, and anything
+   still open.

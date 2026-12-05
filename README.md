@@ -84,6 +84,63 @@ Tell me: what was installed, what was backed up (with paths), what you skipped, 
 failed, and that I should restart my agent so it loads the new rules and skills.
 ````
 
+## Update: get the newest version
+
+Already installed and want the latest changes? Paste this into your agent:
+
+````text
+Update my "agent-setup" install (https://github.com/BadryansahBangsawan/agent-setup) to the
+newest version.
+
+RULES FOR YOU
+- Talk to me in the language I write in.
+- If you are not sure about anything, STOP and ask me one short question with choices.
+  Never guess.
+- Before you overwrite or delete anything, show me what it is and ask me.
+- Never touch my owner profile (~/.claude/skills/owner-profile): it holds my own answers.
+- Never print secrets, API keys or tokens.
+- If a command fails, show me the exact error and ask me what to do.
+
+STEP 1 - Find the repo and see what changed
+- Find where I cloned agent-setup (probably ~/agent-setup). If you cannot find it, ask me.
+- If `git -C <repo> status --short` shows local changes, show them and ask me what to do
+  before you continue.
+- Save the current commit: `OLD=$(git -C <repo> rev-parse HEAD)`.
+- Run `git -C <repo> pull`, then show me the new commits: `git -C <repo> log --oneline $OLD..HEAD`.
+  If there are none, tell me I am already up to date and stop.
+
+STEP 2 - Update scripts and skills
+- Ask me: "Update the skills to the newest versions too? (Recommended: yes)". Explain that this
+  replaces the skill folders in ~/.claude/skills with the newest versions, except my
+  owner-profile, so any edits I made to those skill folders by hand are lost.
+- Run `cd <repo> && ./install.sh --update-skills` if I said yes, or `./install.sh` if I said no.
+  It always updates `sync-rules` and `omp-spawn`, and never changes my RULES.md or owner profile.
+
+STEP 3 - Remove what was renamed
+- If `~/.claude/skills/omp-subagents` exists, it is the old name of the `subagents` skill. Ask me,
+  then remove it and its links: `~/.omp/agent/skills/omp-subagents` and
+  `~/.gemini/config/skills/omp-subagents` (only the links, if they exist).
+
+STEP 4 - Bring the rule changes into my rulebook
+The installer never changes my `~/.agents/rules/RULES.md`, because I may have edited it.
+- Show me what changed in the template: `git -C <repo> diff $OLD..HEAD -- rules/RULES.md personas/`.
+  If nothing changed, skip to step 5.
+- Apply the same changes to my `~/.agents/rules/RULES.md`, keeping my own edits. Show me the
+  result before you save. If a change conflicts with something I wrote, ask me which to keep.
+- Run `sync-rules` (or `~/.local/bin/sync-rules`).
+
+STEP 5 - Check
+- `sync-rules --check`: every line says `ok` or `skipped`, exit code 0.
+- Every folder in `~/.claude/skills` has a `SKILL.md`.
+- If omp or agy is installed, the folders in `~/.omp/agent/skills` and
+  `~/.gemini/config/skills` are links to `~/.claude/skills`; add any that are missing.
+Show me the results.
+
+STEP 6 - Report
+Tell me which commits came in, what was updated, what you changed in RULES.md, what you removed,
+anything you skipped or that failed, and that I should restart my agents.
+````
+
 ## Manual install
 
 ```bash

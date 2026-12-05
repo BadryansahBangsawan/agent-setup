@@ -2,7 +2,7 @@
 """omp-spawn: start omp sessions as subagents in a tidy Herdr layout, presets alternating, and
 tell the caller when each one finishes.
 
-  omp-spawn <count> [--super] [--name NAME] [--cwd DIR] [--task TEXT | --brief FILE] [--new-tab] [--no-watch]
+  omp-spawn <count> [--presets "A B"] [--super] [--name NAME] [--cwd DIR] [--task TEXT | --brief FILE] [--new-tab] [--no-watch]
 
 Layout: up to 4 sessions go into the caller's own tab. The caller keeps the left half of its
 pane; the sessions share the right half (1 full, 2 side by side, 3 one + two stacked, 4 2x2).
@@ -12,7 +12,7 @@ a new tab instead, never the caller's tab: up to 5 per tab, 5 being 2x2 with the
 layout comes out the same whether or not the Herdr window is on screen. Panes are named
 "<name>-<n> · <preset>".
 Presets: each session takes the preset with fewer live omp sessions on this machine (ties: the
-first), so 4 sessions = 2 POWER-1 + 2 POWER-2. Change the pair with OMP_SPAWN_PRESETS="A B".
+first), so 4 sessions = 2 POWER-1 + 2 POWER-2. Choose others with --presets "A B" (or OMP_SPAWN_PRESETS).
 --super makes the first session SUPER-1. At most one SUPER session per project (the --cwd folder)
 at a time: if one is already live there, or a preset list asks for
 more, the extra ones get the POWER pair instead.
@@ -294,13 +294,15 @@ def main():
     ap.add_argument("--space", help="Herdr space id for new tabs (default: the caller's)")
     ap.add_argument("--show", action="store_true", help="switch the window to the first new tab")
     ap.add_argument("--no-watch", action="store_true", help="do not notify the caller when they finish")
+    ap.add_argument("--presets", help='preset names to alternate, e.g. "POWER-1 POWER-2" (default: '
+                    '$OMP_SPAWN_PRESETS, else POWER-1 POWER-2); each must exist under modelPresets')
     a = ap.parse_args()
     if a.count < 1:
         die("count must be at least 1")
     task = a.task or (f"Read {os.path.abspath(a.brief)} and do what it says." if a.brief else None)
     cwd = os.path.abspath(a.cwd)
 
-    presets = os.environ.get("OMP_SPAWN_PRESETS", " ".join(POWER)).split()
+    presets = (a.presets or os.environ.get("OMP_SPAWN_PRESETS") or " ".join(POWER)).split()
     plan = plan_presets(presets, a.count, a.super, cwd)
     overlays = write_overlays(sorted(set(plan)))
     # SUPER sessions run with the advisor on (it reviews each turn with the preset's advisor
