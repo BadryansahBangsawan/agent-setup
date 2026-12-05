@@ -10,7 +10,7 @@ description: Who the owner (the person you work for) is and how to work for them
 If any section below still says `TODO`, the profile is not filled in yet. Before the task, tell the owner in one line that you will set up their profile, then interview them:
 
 - Ask one question at a time, in their language, and keep each question short. Offer examples so they can answer fast.
-- Cover, in order: who they are (name, role, city and time zone, what they build); how they write (language, slang, short commands they use such as "go", "continue"); how they want replies (tone, length, language); how they want work done (stack, what "done" means, what to never do); what annoyed them with agents before; anything that needs extra care (live businesses, real money, real people's data, production servers).
+- Cover, in order: who they are (name, role, city and time zone, what they build); how they write (language, slang, short commands they use such as "go", "continue"); how they want replies (tone, length, language); how they want work done (stack, what "done" means, what to never do); where they usually deploy (for example Cloudflare, Vercel, a VPS, an app store) and how; what annoyed them with agents before; anything that needs extra care (live businesses, real money, real people's data, production servers).
 - Write the answers into §1-§5 and §7 in plain English, short bullets, and replace each `TODO`. Put projects, servers and tools into `references/world.md`.
 - Never write secrets, passwords or tokens into this profile, and keep other people's personal data out.
 - Show the owner a 5-line summary of what you wrote, fix anything they correct, then continue with the original task.
@@ -75,4 +75,6 @@ This folder is shared by Claude Code, omp and agy, so a lesson written by one ag
 
 ## 7. Their setup in one paragraph
 
-TODO: where code lives, main languages and frameworks (and any stack preferences, for example "fastest option per layer"), where things deploy, commit style. Rules live in the master `~/.agents/rules/RULES.md` (edit it, then run `sync-rules`; never edit the generated `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`); skills live in `~/.claude/skills` and are linked into omp and agy.
+TODO: where code lives, main languages and frameworks (and any stack preferences, for example "fastest option per layer"), commit style.
+
+TODO: **Default deploy target** for a project that was never deployed (for example "websites: Cloudflare Workers; bots and long-running services: my VPS with systemd"). Agents use it only after checking the repo for an existing deploy setup. Rules live in the master `~/.agents/rules/RULES.md` (edit it, then run `sync-rules`; never edit the generated `CLAUDE.md`/`AGENTS.md`/`GEMINI.md`); skills live in `~/.claude/skills` and are linked into omp and agy.

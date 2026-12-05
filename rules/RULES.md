@@ -149,6 +149,12 @@ In a session the user runs directly: commit, push, open and merge the PR, deploy
 - `verification-before-completion` is done.
 - The project's own release order is followed (a database migration before the code that reads it, the next version code, branch → PR → merge).
 
+**Where to deploy.** Before the first deploy in a project, find out where it already runs:
+1. Look in the repo: `wrangler.toml`/`wrangler.jsonc`, `.github/workflows/`, `Dockerfile`, `fly.toml`, `vercel.json`, `netlify.toml`, systemd unit files, deploy scripts in `package.json` or a `Makefile`, and the deploy notes in `README`, `AGENTS.md` or `CLAUDE.md`.
+2. If it is already deployed somewhere, deploy to the same place the same way, and check the live URL afterwards.
+3. If it was never deployed, use the user's usual target from `owner-profile` (its setup section and `references/world.md`).
+4. If `owner-profile` names no target either, ask the user. Never pick a new hosting platform on your own.
+
 Not solid: do not ship. Say what is missing or failing. After shipping, check it is live (health endpoint, live page, store status) and report what shipped and where.
 
 As a subagent, never push, merge, deploy or release: leave the work in the tree or a branch and report.
