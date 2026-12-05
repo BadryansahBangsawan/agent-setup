@@ -67,7 +67,7 @@ behaviour for every agent, not a layout bug.
 ## 3. Spawn
 
 ```sh
-omp-spawn <count> --presets "<preset> <preset>" [--super] --name <name> --cwd <folder> [--task "<text>" | --brief <file>]
+omp-spawn <count> --presets "<preset> <preset>" [--super] --name <name> --cwd "<project>" [--task "<text>" | --brief <file>]
 ```
 
 - `--name`: tab and pane name prefix. Say what the group does (`research`, `fix-login`).

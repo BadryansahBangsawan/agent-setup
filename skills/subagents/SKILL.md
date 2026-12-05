@@ -95,7 +95,8 @@ lines. Every brief has these five parts:
 
 1. **Goal and done-check**: what to do and how to tell it is done (a test passes, a file
    exists, a question is answered).
-2. **Where to start**: the files, folders or links, and what has been ruled out already.
+2. **Where to start**: the absolute path of the project (or its worktree) it works in, the
+   files, folders or links, and what has been ruled out already.
 3. **Limits**: what it must not touch. It may commit on its own branch only if you allow it. It
    never pushes, merges or deploys. How long to spend.
 4. **Skills to load**: for example `tdd` for a fix in a tested project.
@@ -111,15 +112,32 @@ worktree needs no permission from the user.
 
 ## Step 6. Start them
 
+**Start every subagent in the project folder.** Every agent works in the folder it is started
+in: agy, Claude Code, Gemini and Codex take it as their workspace (agy checked 2026-12-06), and
+omp started in your home folder moves to a temporary folder. Your own shell is often somewhere
+else (your home, `/`, another repo), so never rely on it:
+
+- Set `<project>` to the absolute path of the project root, or of the subagent's worktree
+  (`git -C <dir> rev-parse --show-toplevel`). Quote it: these paths often contain spaces.
+- CLI agents: `cd "<project>" && <agent> ...` in the same command, as in the table below.
+- A Herdr pane you open yourself: `pane.split` has no folder argument, so wrap the command as
+  `/bin/sh -c 'cd "$0" && exec "$@"' "<project>" <agent> ...`. `hc run --cwd "<project>"` and
+  `tab.new`/`space.new` with `folder` are fine as they are.
+- Built-in subagents start in your session's folder, which may not be the project. Put the
+  absolute project path in the brief and tell it to work only there (`cd "<project>"` at the
+  start of each shell command, or absolute paths).
+- After starting, check it: a background process with `lsof -a -p <pid> -d cwd -Fn`; omp in
+  Herdr as `references/omp.md` says. Wrong folder: stop it and start it again correctly.
+
 | Agent | Command | Notes |
 |---|---|---|
 | Built-in subagents (Claude Code's Agent tool, or your harness's equivalent) | The Agent tool, with the brief as the prompt | Pick the cheapest model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh` or `max`. |
-| omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd <project root> --brief <file>` | Read `references/omp.md` first. Always pass `--cwd` with the project root; the default is your shell's folder, not the project. Add `--super` for one SUPER session. |
-| omp without Herdr | `cd <folder> && omp -p --preset <preset> "$(cat <brief file>)" > <log> 2>&1 &` | One process per subagent. Leave out `--preset` if the user chose no preset. |
-| agy (Antigravity CLI) | `cd <folder> && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. |
-| Codex | `cd <folder> && codex exec "$(cat <brief file>)" > <log> 2>&1 &` | Check `codex exec --help` if a flag fails. |
-| Claude Code CLI | `cd <folder> && claude -p "$(cat <brief file>)" > <log> 2>&1 &` | |
-| Gemini CLI | `cd <folder> && gemini -p "$(cat <brief file>)" > <log> 2>&1 &` | |
+| omp inside the Herdr app | `omp-spawn <count> --presets "<preset> <preset>" --name <name> --cwd "<project>" --brief <file>` | Read `references/omp.md` first. Always pass `--cwd`; the default is your shell's folder, not the project. Add `--super` for one SUPER session. |
+| omp without Herdr | `cd "<project>" && omp -p --preset <preset> "$(cat <brief file>)" > <log> 2>&1 &` | One process per subagent. Leave out `--preset` if the user chose no preset. |
+| agy (Antigravity CLI) | `cd "<project>" && agy -p "$(cat <brief file>)" --print-timeout 1800s < /dev/null > <log> 2>&1 &` | One process per subagent. All agy sessions on one machine share one Google sign-in: never switch accounts while agy sessions run. |
+| Codex | `cd "<project>" && codex exec "$(cat <brief file>)" > <log> 2>&1 &` | Check `codex exec --help` if a flag fails. |
+| Claude Code CLI | `cd "<project>" && claude -p "$(cat <brief file>)" > <log> 2>&1 &` | |
+| Gemini CLI | `cd "<project>" && gemini -p "$(cat <brief file>)" > <log> 2>&1 &` | |
 | Anything else | Its non-interactive mode, in the background, output to a log | Unsure of the command: ask the user. |
 
 How to know you are inside Herdr: the environment variable `HC_TERMINAL_ID` is set
@@ -160,7 +178,7 @@ A subagent's `DONE` is a claim, not proof. Before you accept it:
    work of omp:
 
 ```sh
-cd <repo> && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
+cd "<project>" && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
 Review the uncommitted changes in this repository (git diff, plus new untracked files) against
 this task: <the task from the brief>. Read only; change nothing. List only real problems:
 bugs, missed requirements, broken or missing tests, security issues, each with file:line and
