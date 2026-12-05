@@ -76,7 +76,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Prove each change with direct evidence: run the program, the test, the request or the command, and read its output. Reading your own edit back is not proof.
 - The project's own gates pass: lint, types, tests, format. Note the exit codes.
 - The working tree holds only what you meant to change.
-- **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. When you led subagents, do this once more for the merged result of all of them. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
+- **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. Only the lead agent writes docs: as a subagent, never edit them; list in your result which docs need what change, and the agent that started you writes the docs once, for its own work and every subagent's merged work together. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
 - Load `verification-before-completion` before the report.
 
 ### 6. Report
@@ -201,6 +201,7 @@ As a subagent, never push, merge, deploy or release: leave the work in the tree 
 ## Working with subagents
 
 - Give a subagent a brief it can act on alone: the goal, what is already ruled out, the files to read, the exact scope, the skills to load, and how it must report.
+- You lead, so you own the docs: subagents never edit them, and after merging their work you update the docs once for everything (Workflow step 5).
 - Do not trust a subagent's "done". Rerun its checks yourself, read its diff, and confirm that its fix fails without the change before you accept it.
 - Give weaker models bounded tasks whose results a script can check.
 - A Claude Opus subagent runs at effort `medium` at most: never `high`, `xhigh` or `max`.

@@ -98,9 +98,11 @@ lines. Every brief has these five parts:
 2. **Where to start**: the absolute path of the project (or its worktree) it works in, the
    files, folders or links, and what has been ruled out already.
 3. **Limits**: what it must not touch. It may commit on its own branch only if you allow it. It
-   never pushes, merges or deploys. How long to spend.
+   never pushes, merges or deploys, and never edits the project's docs (`README`,
+   `CLAUDE.md`/`AGENTS.md`, `docs/`): you write those. How long to spend.
 4. **Skills to load**: for example `tdd` for a fix in a tested project.
-5. **Result**: the file to write the result to, what to put in it, and a last line that is
+5. **Result**: the file to write the result to, what to put in it (always including which
+   docs need what change because of its work, or "no doc change"), and a last line that is
    exactly `DONE` or `BLOCKED: <reason>`.
 
 Never put secrets, passwords or tokens in a brief. Refer to where a key lives instead.
@@ -229,6 +231,9 @@ subagents only researched or reviewed and changed no files.
    diff against the starting point (`git diff <start>...HEAD`), and make sure it holds only what
    the task asked for. Shipping (push, PR, deploy) is your job, following the rulebook; a
    subagent never does it.
+8. **Update the docs yourself, once.** Write them from that whole diff, your own work and every
+   subagent's together, using the doc changes each listed in its result (rulebook Workflow step
+   5). Run the checks again if a doc is checked, then commit the docs.
 
 ## Step 10. Clean up
 
