@@ -142,8 +142,8 @@ which piece.
 | It runs much longer than expected and shows no progress | Read its log or screen. If it is stuck, interrupt it, and restart once with a smaller task. |
 | It finished but wrote no result file, or no `DONE` line | Treat it as not done. Read its log to see why. |
 | It changed files outside its brief | Do not keep those changes. Restore them and tell the user. |
-| Two subagents edited the same file | Stop and compare; keep one version, then redo the other piece on top of it. |
-| The user asks to stop | Stop every subagent you started (step 9) and report what was finished. |
+| Two subagents edited the same file | Stop them. Merge one (step 9), then have the other redo its piece on top of the merged result. |
+| The user asks to stop | Stop every subagent you started (step 10) and report what was finished. |
 
 ## Step 8. Check the work
 
@@ -167,13 +167,54 @@ EOF
 3. Treat the reviewer's findings as claims too: check each one in the code before you act on it.
 4. Some models cannot read images. Do screenshot and design comparisons yourself.
 
-## Step 9. Clean up
+## Step 9. Merge the results
+
+You merge, never a subagent. Merge only pieces that passed step 8. Skip this step when the
+subagents only researched or reviewed and changed no files.
+
+1. **Make sure each piece is committed on its own branch.** In each worktree run
+   `git -C <worktree> status --short`. If it shows changes, commit them on that branch with a
+   message that says what the piece does. If a subagent worked without a worktree, in the main
+   folder, check `git status` and `git diff`; keep only the files its brief allowed.
+2. **Go to the branch the work belongs on.** Use the branch for this task (create one with
+   `git switch -c <task-branch>` if needed). Do not merge straight into `main` or the default
+   branch unless the project's own rules allow it; normally the work goes branch → PR → merge.
+3. **Pick the order.** First the piece the others build on (a shared type, a schema, a
+   migration, a helper), then the rest, smallest and most independent first. If you are not sure
+   which depends on which, read the diffs: a piece that uses something another piece adds goes
+   after it.
+4. **Merge one branch at a time:**
+
+   ```sh
+   git merge --no-ff <piece-branch> -m "merge <piece>: <what it does>"
+   ```
+
+   After **each** merge, run the project's checks (its `check` command, or tests, lint and
+   typecheck). Do not merge the next piece while the checks are red.
+5. **A merge conflict:**
+   - Run `git status` to see the files, and read both sides of each conflict.
+   - Keep what both pieces need. Never resolve code by taking one whole side
+     (`git checkout --ours/--theirs`) without reading it.
+   - If you cannot tell which version is right, run `git merge --abort` and **ask the user**,
+     showing the two versions.
+   - After resolving, `git add <files>`, `git commit`, then run the checks.
+6. **Checks fail after a merge:** find which merge broke it. Fix it on the task branch if the
+   cause is small and clear. Otherwise undo that merge (`git reset --hard HEAD~1` only if
+   nothing was pushed; else `git revert -m 1 <merge commit>`), and give that piece back to a
+   subagent with the error, or fix it yourself.
+7. **When every piece is in:** run the full checks once more on the task branch, read the whole
+   diff against the starting point (`git diff <start>...HEAD`), and make sure it holds only what
+   the task asked for. Shipping (push, PR, deploy) is your job, following the rulebook; a
+   subagent never does it.
+
+## Step 10. Clean up
 
 When the work is finished and read:
 
 1. Stop the processes you started (`kill <pid>`), or close their panes or tabs (omp in Herdr:
    `references/omp.md`, section 5).
-2. Remove the worktrees, logs and brief files you no longer need.
+2. Remove the worktrees and branches you merged (`git worktree remove <path>`,
+   `git branch -d <piece-branch>`), and the logs and brief files you no longer need.
 3. Never stop sessions the user is still looking at, or that someone else started.
 4. Report to the user: which subagents ran, what each produced, what you checked, and anything
    still open.
