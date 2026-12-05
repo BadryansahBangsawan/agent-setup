@@ -82,7 +82,7 @@ Skip this step if the agent is not omp.
    piece**. Two pieces that edit the same files are one piece. Do not start extras "just in
    case".
 3. Tell the user in one line how many you start and why, for example
-   "Gue spawn 3 omp (POWER-1/POWER-2): satu per modul."
+   "Saya spawn 3 omp (POWER-1/POWER-2): satu per modul."
 4. More than 6 pieces: start a first batch of up to 6, check the results, then start the next.
 5. Each omp session uses about 0.5 GB of memory. If the user asked for more than 8, say what it
    costs (memory, quota) and ask whether to continue.
@@ -105,8 +105,9 @@ lines. Every brief has these five parts:
 Never put secrets, passwords or tokens in a brief. Refer to where a key lives instead.
 
 When several subagents work in the same repo, give each its own git worktree
-(`git worktree add ../<repo>-<name> -b <name>`) or its own files, so they never edit the same
-lines.
+(`git worktree add .worktrees/<name> -b <name>`, with `.worktrees/` git-ignored; see
+`using-git-worktrees`) or its own files, so they never edit the same lines. Creating a
+worktree needs no permission from the user.
 
 ## Step 6. Start them
 
