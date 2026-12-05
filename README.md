@@ -10,6 +10,7 @@ What you get:
 | Persona (`personas/`) | merged into the rulebook | How agents talk to you. `santai-id` = casual Gen Z Indonesian, `plain-en` = plain, friendly English. Add your own. |
 | `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
+| `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
 | 29 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
@@ -199,4 +200,4 @@ The skills are downloaded from these repositories at install time and keep their
 
 ## License
 
-MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, owner-profile template, subagents skill). See [LICENSE](LICENSE).
+MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, owner-profile template, subagents and production-patterns skills). See [LICENSE](LICENSE).

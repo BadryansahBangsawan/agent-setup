@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: contact-form-portfolio
+expected_outcome: |
+  A small, proportionate plan: server-side validation, rate limiting on the endpoint, a timeout on the Resend call, the message stored so it is not lost, and no heavy patterns (CQRS, event sourcing, saga, circuit breaker library, OpenTelemetry, SLOs, sharding, policy engine). States which patterns it considered and left out.

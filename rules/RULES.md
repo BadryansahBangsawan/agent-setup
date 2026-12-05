@@ -32,7 +32,7 @@ Before telling the user how a live system behaves with real data (payments, payr
 ## Research first
 
 - **Unsure of an answer:** if you are not sure a fact, API, version, price, limit or best practice is right, research it before you answer: the official docs, the code, the live system, or a web search. Cite the sources. If it is still unclear after that, say so plainly.
-- **Before building a feature:** research how this kind of feature is best done, for performance, security and the established pattern, before you write code. Examples: roles and permissions use RBAC, AI features use a proven framework and infrastructure, background work uses a real queue, hot reads get caching. Choose the best-in-class option (and follow any stack preferences in `owner-profile`), and tell the user in one line what you chose and why, with sources.
+- **Before building a feature:** research how this kind of feature is best done, for performance, security and the established pattern, before you write code. Examples: roles and permissions use RBAC, AI features use a proven framework and infrastructure, background work uses a real queue, hot reads get caching. Choose the best-in-class option (and follow any stack preferences in `owner-profile`), and tell the user in one line what you chose and why, with sources. Load `production-patterns` to apply the patterns the feature needs (idempotency, locking, ledger, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, ...) and to keep out the ones it does not (CQRS, event sourcing, sharding, microservices).
 - Small bug fixes, one-line changes and tasks whose approach the user already fixed skip the feature research.
 
 ## Workflow
@@ -103,6 +103,7 @@ Leave out sections that are empty. When the task is finished, report and stop: d
 | The first real task of a session, or when unsure what the user means or how they want it done, or when the user seems frustrated | `owner-profile` |
 | A bug, an error, a crash, a failing test, wrong output, or something that got slow | `diagnosing-bugs` |
 | Writing a new feature or a bug fix in a project that has tests | `tdd` |
+| Planning, building, changing or reviewing a feature that touches money or balances, stock or quotas, payments or webhooks, double-submits or retries, external APIs, queues or background jobs, emails after a database write, several tenants or branches, record-level permissions, personal or financial data, heavy traffic, or a deploy to a live app | `production-patterns` |
 | Building or restyling a page, a component, or a layout | `impeccable` |
 | A request to review a diff, a branch, or a pull request against its spec and the repo's standards | `code-review` |
 | Designing or changing a module's interface, or a refactor that moves code between modules | `codebase-design` |

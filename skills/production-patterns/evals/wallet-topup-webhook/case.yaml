@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: wallet-topup-webhook
+expected_outcome: |
+  A plan with webhook dedup by event ID and signature check, an idempotent purchase endpoint, a balance debit that cannot go negative under concurrency using D1 batch or a Durable Object (no BEGIN/db.transaction on D1), an append-only ledger, tests for duplicate and concurrent requests, and no CQRS, event store, sharding or microservices.

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: branch-admin-payroll
+expected_outcome: |
+  Branch and tenant scope taken from the session, enforced in queries on list/read/update with deny by default through one policy module, tests proving cross-branch and cross-tenant access fails, salary and bank account protected (field encryption with keys outside the DB, not logged), an audit log of salary changes, and no OPA, mTLS or microservices.
