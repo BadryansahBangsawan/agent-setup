@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Global git hooks (core.hooksPath). Every hook name links here.
+# 1. Runs the global checks: secret scan before commit, no AI attribution in messages.
+# 2. Then runs the repository's own hook from .git/hooks, which core.hooksPath would skip.
+set -u
+name="$(basename "$0")"
+
+case "$name" in
+  pre-commit)
+    if command -v gitleaks >/dev/null 2>&1; then
+      if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose --log-level warn; then
+        echo "pre-commit: gitleaks found a secret in the staged changes. Remove it (and rotate it if it was real), then commit again." >&2
+        exit 1
+      fi
+    else
+      echo "pre-commit: gitleaks is not installed, secret scan skipped (brew install gitleaks)." >&2
+    fi
+    ;;
+  commit-msg)
+    msg_file="${1:-}"
+    if [ -n "$msg_file" ] && grep -v '^#' "$msg_file" | grep -qiE '^co-authored-by:.*(claude|anthropic|openai|chatgpt|codex|gemini|copilot|cursor|devin|aider)|generated (with|by) .*(claude|chatgpt|codex|gemini|copilot|cursor)|🤖'; then
+      echo "commit-msg: AI attribution is not allowed (Co-Authored-By an AI, \"Generated with ...\", 🤖). Remove those lines and commit again." >&2
+      exit 1
+    fi
+    ;;
+esac
+
+common_dir="$(git rev-parse --git-common-dir 2>/dev/null)" || exit 0
+repo_hook="$common_dir/hooks/$name"
+if [ -x "$repo_hook" ]; then
+  exec "$repo_hook" "$@"
+fi
+exit 0

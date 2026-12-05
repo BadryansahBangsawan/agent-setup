@@ -5,6 +5,8 @@
 #   ./install.sh --persona santai-id   non-interactive (personas: see personas/)
 #   ./install.sh --update-skills       also replace installed skills with the newest versions
 #                                      (never owner-profile)
+#   ./install.sh --guards              also install the hard checks: a Claude Code PreToolUse
+#                                      guard and global git hooks (secret scan, no AI attribution)
 #
 # Safe to run again: existing files are kept, and rulebooks that sync-rules did not write are
 # backed up before they are replaced.
@@ -13,11 +15,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 PERSONA=""
 UPDATE_SKILLS=0
+GUARDS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --persona) PERSONA="${2:-}"; shift 2 ;;
     --update-skills) UPDATE_SKILLS=1; shift ;;
-    -h|--help) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --guards) GUARDS=1; shift ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -122,6 +126,46 @@ for f in "$HOME/.claude/CLAUDE.md" "$HOME/.omp/agent/AGENTS.md" "$HOME/.gemini/G
   fi
 done
 "$BIN/sync-rules"
+
+# 7. Optional hard checks (--guards).
+if [ "$GUARDS" -eq 1 ]; then
+  # Claude Code: a PreToolUse guard on Bash calls, and no Claude attribution in commits or PRs.
+  mkdir -p "$HOME/.claude/hooks"
+  cp "$ROOT/hooks/claude/guard.py" "$HOME/.claude/hooks/guard.py"
+  echo "written  $HOME/.claude/hooks/guard.py"
+  SETTINGS="$HOME/.claude/settings.json"
+  [ -f "$SETTINGS" ] && cp "$SETTINGS" "$SETTINGS.bak-$STAMP" && echo "backup   $SETTINGS.bak-$STAMP"
+  python3 - "$SETTINGS" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+data = json.load(open(path)) if os.path.exists(path) else {}
+command = "python3 ~/.claude/hooks/guard.py"
+pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
+if not any(h.get("command") == command for entry in pre for h in entry.get("hooks", [])):
+    pre.append({"matcher": "Bash", "hooks": [{"type": "command", "command": command, "timeout": 10}]})
+data.setdefault("attribution", {"commit": "", "pr": "", "sessionUrl": False})
+json.dump(data, open(path, "w"), indent=2)
+open(path, "a").write("\n")
+PY
+  echo "written  $SETTINGS (PreToolUse guard, attribution off)"
+
+  # Git, for every agent: global hooks that also run each repository's own hooks.
+  HOOKS="$HOME/.config/git/hooks"
+  current="$(git config --global core.hooksPath || true)"
+  if [ -n "$current" ] && [ "$current" != "$HOOKS" ]; then
+    echo "skipped  global git hooks: core.hooksPath is already $current"
+  else
+    mkdir -p "$HOOKS"
+    cp "$ROOT/hooks/git/_dispatch" "$HOOKS/_dispatch" && chmod +x "$HOOKS/_dispatch"
+    for hook in applypatch-msg pre-applypatch post-applypatch pre-commit pre-merge-commit \
+      prepare-commit-msg commit-msg post-commit pre-rebase post-checkout post-merge pre-push post-rewrite; do
+      ln -sfn _dispatch "$HOOKS/$hook"
+    done
+    git config --global core.hooksPath "$HOOKS"
+    echo "written  $HOOKS (core.hooksPath)"
+    command -v gitleaks >/dev/null || echo "  Note: install gitleaks (brew install gitleaks) or the secret scan is skipped."
+  fi
+fi
 
 cat <<MSG
 
