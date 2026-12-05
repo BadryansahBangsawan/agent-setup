@@ -74,6 +74,9 @@ advisor instead: give it the brief and the result, ask for problems only.
 - **1 to 4 sessions: in your own tab**, to the right of your pane. Always.
 - **More than 4: all of them in a new tab**, never in your tab. One
   new tab holds up to 5; past that, more new tabs of 5.
+- **The count includes the subagents already beside you.** Spawning 2 and later 3 more is 5:
+  `omp-spawn` moves the first 2 into the new tab with the 3 new ones (they keep running, same
+  task). Up to 4 in all stay in your tab and are laid out again together.
 - `omp-spawn` does both on its own from the count. It is the only way to create omp subagent panes. Never build them by
   hand: no `hc run … --label herdr.tab=…`, no `herdr-app do tab.new`, no shell pane where you
   then type `omp`. Panes made that way land in whatever tab Herdr picks, with no preset, no pane

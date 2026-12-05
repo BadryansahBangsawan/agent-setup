@@ -6,7 +6,9 @@ tell the caller when each one finishes.
 
 Layout: up to 4 sessions go into the caller's own tab. The caller keeps the left half of its
 pane; the sessions share the right half (1 full, 2 side by side, 3 one + two stacked, 4 2x2).
-More than 4 (or --new-tab) and all of them go into a new tab instead, never the caller's tab: up to 5 per tab, 5 being 2x2 with the bottom-right cell split. Halves only, so the
+Subagents an earlier omp-spawn put beside the caller count too, and are laid out again with the
+new ones. More than 4 in all (or --new-tab) and all of them, the earlier ones included, go into
+a new tab instead, never the caller's tab: up to 5 per tab, 5 being 2x2 with the bottom-right cell split. Halves only, so the
 layout comes out the same whether or not the Herdr window is on screen. Panes are named
 "<name>-<n> · <preset>".
 Presets: each session takes the preset with fewer live omp sessions on this machine (ties: the
@@ -187,16 +189,44 @@ def send_task(t, text):
 
 
 
-def grid(first_pane, first_term, chunk, argv):
+def grid(first_pane, first_term, slots, put):
     """Fill a region that starts as one pane: A | B, then A over C, then B over D. Halves only,
-    so every pane in the region ends the same size."""
+    so every pane in the region ends the same size. put(slot, direction, pane) makes a slot's
+    pane next to pane and returns (pane, terminal)."""
     panes, terms = [first_pane], [first_term]
-    moves = [("right", 0), ("down", 0 if len(chunk) >= 4 else 1), ("down", 1), ("right", 3)]
-    for preset, (direction, of) in zip(chunk[1:], moves):
-        s = app("pane.split", direction=direction, pane=panes[of], argv=argv(preset))
-        panes.append(s["pane"])
-        terms.append(s["terminal"])
+    moves = [("right", 0), ("down", 0 if len(slots) >= 4 else 1), ("down", 1), ("right", 3)]
+    for slot, (direction, of) in zip(slots[1:], moves):
+        pane, term = put(slot, direction, panes[of])
+        panes.append(pane)
+        terms.append(term)
     return panes, terms
+
+
+def tab_subagents(tab_id, me):
+    """omp-spawn subagents already live in a tab, in pane order: [(terminal, pane title)]."""
+    found = []
+    for space in run_json(APP, "ls", check=False).get("spaces", []):
+        for tab in space["tabs"]:
+            if tab["id"] != tab_id:
+                continue
+            for t in tab["terminals"]:
+                if t["terminal"] == me:
+                    continue
+                d = run_json(HC, "get", t["terminal"], "--json", check=False)
+                labels = d.get("labels") or {}
+                if d.get("state") == "live" and labels.get("role") == "subagent":
+                    found.append((t["terminal"], labels.get("title") or f'{t["terminal"]} · {labels.get("preset", "omp")}'))
+    return found
+
+
+def wait_gone(tab_id, terminals):
+    """terminal.park is asynchronous: wait (about 3 seconds at most) until the panes left the tab."""
+    for _ in range(15):
+        left = {t["terminal"] for space in run_json(APP, "ls", check=False).get("spaces", [])
+                for tab in space["tabs"] if tab["id"] == tab_id for t in tab["terminals"]}
+        if not left & set(terminals):
+            return
+        time.sleep(0.2)
 
 
 
@@ -277,72 +307,110 @@ def main():
     # model).
     argv = lambda p: [OMP, "--config", overlays[p]] + (["--advisor"] if p.upper().startswith("SUPER") else [])
 
-    new_tab = a.new_tab or a.count > OWN_TAB_MAX
-    caller = None if new_tab else caller_place()
+    caller = None if a.new_tab else caller_place()
+    # Subagents an earlier omp-spawn put beside the caller count too: 2 now and 3 later are 5,
+    # so all 5 go to a new tab, and the first 2 move there with the others.
+    existing = tab_subagents(caller[2], caller[0]) if caller else []
+    total = len(existing) + a.count
+    new_tab = a.new_tab or total > OWN_TAB_MAX
     if not new_tab and not caller:
         die("cannot find the Herdr pane this was called from (HC_TERMINAL_ID is unset or stale), "
             "so the sessions cannot go into your tab. Run omp-spawn from your own Herdr pane, "
             "or pass --new-tab only if the user asked for a separate tab.")
-    made = []  # (terminal, pane name, preset, tab)
+    made = []  # (terminal, pane name, preset, tab) of the new sessions
+    moved = []  # (terminal, pane title, tab) of the existing ones that were laid out again
 
-    def record(start, panes, terms, chunk, tab):
-        for i, (t, p, preset) in enumerate(zip(terms, panes, chunk)):
-            n = start + i + 1
-            run(HC, "label", t, f"preset={preset}", "role=subagent", check=False)
-            app("pane.rename", pane=p, name=f"{a.name}-{n} · {preset}")
-            made.append((t, f"{a.name}-{n}", preset, tab))
+    def put(slot, direction, pane):
+        if slot[0] == "new":
+            r = app("pane.split", direction=direction, pane=pane, argv=argv(slot[2]))
+            return r["pane"], r["terminal"]
+        app("pane.focus", pane=pane)  # terminal.keep places next to the focused pane
+        r = app("terminal.keep", terminal=slot[1], place=direction)
+        return r["pane"], slot[1]
 
-    start = 0
+    def record(panes, terms, slots, tab):
+        for p, t, slot in zip(panes, terms, slots):
+            if slot[0] == "new":
+                n, preset = slot[1], slot[2]
+                title = f"{a.name}-{n} · {preset}"
+                run(HC, "label", t, f"preset={preset}", "role=subagent", f"title={title}", check=False)
+                app("pane.rename", pane=p, name=title)
+                made.append((t, f"{a.name}-{n}", preset, tab))
+            else:
+                app("pane.rename", pane=p, name=slot[2])
+                moved.append((t, slot[2], tab))
+
+    # Slots in layout order: ("new", number, preset) or ("old", terminal, title). Numbers go on
+    # from the subagents already there.
+    new_slots = [("new", len(existing) + i + 1, preset) for i, preset in enumerate(plan)]
+    old_slots = [("old", t, title) for t, title in existing]
+
+    shown = run_json(APP, "status", check=False)
+    if existing:  # take their panes away; the terminals keep running and are placed again below
+        for t, _title in existing:
+            app("terminal.park", terminal=t)
+        wait_gone(caller[2], [t for t, _ in existing])
+
     keep_away = None  # (tab to keep showing, tab to keep away from, until)
-    if caller:
+    touched = None  # a tab whose layout this run built while the person may be elsewhere
+    if not new_tab:
         me, my_pane, my_tab = caller
-        chunk = plan[:OWN_TAB_MAX]
-        shown = run_json(APP, "status", check=False)
-        # Splits made in a tab that is not shown landed among the tab's other panes (seen
-        # 2026-12-03). So show this tab while laying out, and put the window back after.
-        borrowed = shown.get("tab") != my_tab
-        if borrowed:
+        slots = new_slots[:1] + old_slots + new_slots[1:]  # a new session first: it makes the region
+        # Splits made in a tab that is not shown landed among the tab's other panes. So show this
+        # tab while laying out, and put the window back after.
+        if shown.get("tab") != my_tab:
             app("tab.select", id=my_tab)
             time.sleep(0.8)
         # Halves only: the caller keeps the left half, the sessions share the right half in the
         # same grid as a new tab. Herdr splits exactly in half whether or not it is drawing the
-        # window, but a border resize only takes effect while it draws, so the old "caller takes
-        # a third" layout came out lopsided whenever the window was hidden (2026-12-03).
-        s = app("pane.split", direction="right", pane=my_pane, argv=argv(chunk[0]))
-        panes, terms = grid(s["pane"], s["terminal"], chunk, argv)
-        record(0, panes, terms, chunk, my_tab)
-        # Put the window and the keyboard back where the person had them.
-        if borrowed and shown.get("tab"):
-            # One select was sometimes not enough (1 in 4 runs stayed on this tab), so check and
-            # repeat for up to about 3 seconds.
-            for _ in range(10):
-                app("tab.select", optional=True, id=shown["tab"])
-                time.sleep(0.3)
-                if run_json(APP, "status", check=False).get("tab") == shown["tab"]:
-                    break
-            keep_away = (shown["tab"], my_tab, time.time() + 6)
+        # window, but a border resize only takes effect while it draws.
+        r = app("pane.split", direction="right", pane=my_pane, argv=argv(slots[0][2]))
+        panes, terms = grid(r["pane"], r["terminal"], slots, put)
+        record(panes, terms, slots, my_tab)
+        touched = my_tab
+    else:
+        # Every tab starts with a new session (tab.new needs one); there are always enough, since
+        # at most 4 were beside the caller and a tab holds 5.
+        tabs = (total + PER_TAB - 1) // PER_TAB
+        chunks = [[new_slots[k]] for k in range(tabs)]
+        rest = new_slots[tabs:] + old_slots
+        for k in range(tabs):
+            while len(chunks[k]) < PER_TAB and rest:
+                chunks[k].append(rest.pop(0))
+        space = pick_space(a.space)
+        for k, chunk in enumerate(chunks):
+            tab_name = a.name if tabs == 1 else f"{a.name} {k + 1}"
+            focus = a.show and k == 0
+            if space:
+                r = app("tab.new", name=tab_name, space=space, folder=cwd, argv=argv(chunk[0][2]), focus=focus)
+            else:
+                r = app("space.new", name=a.name, folder=cwd, tab=tab_name, argv=argv(chunk[0][2]), focus=focus)
+                space = r["space"]
+            panes, terms = grid(pane_of(r["terminal"]), r["terminal"], chunk, put)
+            record(panes, terms, chunk, r["tab"])
+            if k == 0:
+                touched = r["tab"]
+
+    # Put the window and the keyboard back where the person had them (unless --show).
+    if not a.show and shown.get("tab"):
+        # One select was sometimes not enough (1 in 4 runs stayed on the other tab), so check
+        # and repeat for up to about 3 seconds.
+        for _ in range(10):
+            app("tab.select", optional=True, id=shown["tab"])
+            time.sleep(0.3)
+            if run_json(APP, "status", check=False).get("tab") == shown["tab"]:
+                break
+        if touched and touched != shown["tab"]:
+            keep_away = (shown["tab"], touched, time.time() + 6)
         now = run_json(APP, "status", check=False)
         if shown.get("focused_pane") and now.get("focused_pane") != shown.get("focused_pane"):
             app("pane.focus", optional=True, pane=shown["focused_pane"])
-        start = len(chunk)
-
-    space = pick_space(a.space) if start < a.count else None
-    tabs = (a.count - start + PER_TAB - 1) // PER_TAB
-    for k, first in enumerate(range(start, a.count, PER_TAB)):
-        chunk = plan[first:first + PER_TAB]
-        tab_name = a.name if tabs == 1 else f"{a.name} {k + 1}"
-        focus = a.show and k == 0
-        if space:
-            r = app("tab.new", name=tab_name, space=space, folder=cwd, argv=argv(chunk[0]), focus=focus)
-        else:
-            r = app("space.new", name=a.name, folder=cwd, tab=tab_name, argv=argv(chunk[0]), focus=focus)
-            space = r["space"]
-        panes, terms = grid(pane_of(r["terminal"]), r["terminal"], chunk, argv)
-        record(first, panes, terms, chunk, r["tab"])
 
     print(f"{'ADDRESS':<8} {'PANE':<14} {'PRESET':<10} TAB")
     for t, name, preset, tab in made:
         print(f"{t:<8} {name:<14} {preset:<10} {tab}")
+    for t, title, tab in moved:
+        print(f"{t:<8} {title:<25} moved to {tab} (already running, task unchanged)")
     since = {}
     for t, *_ in made:
         if task:
