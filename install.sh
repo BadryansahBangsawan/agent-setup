@@ -59,7 +59,7 @@ for tool in sync-rules omp-spawn; do
   echo "written  $BIN/$tool"
 done
 
-# 3. This repo's own skills: the owner-profile template and omp-subagents.
+# 3. This repo's own skills: the owner-profile template and subagents.
 #    An existing folder is never overwritten (a filled-in profile stays yours).
 for dir in "$ROOT"/skills/*/; do
   name="$(basename "$dir")"

@@ -106,7 +106,7 @@ Leave out sections that are empty. When the task is finished, report and stop: d
 | A video made with HyperFrames | `hyperframes` |
 | A logo, wordmark, app icon, or favicon | `logo-design` |
 | A slide deck built as HTML | `frontend-slides` |
-| A task that is large or splits into parallel pieces, or starting, briefing, watching or cleaning up subagents | `omp-subagents` |
+| A task that is large or splits into parallel pieces, or starting, briefing, watching or cleaning up subagents | `subagents` |
 | Looking for a skill that is not installed | `find-skills` |
 | Before you say "done", "fixed", "passes", or "works" | `verification-before-completion` |
 
@@ -175,7 +175,7 @@ As a subagent, never push, merge, deploy or release: leave the work in the tree 
 - Do not trust a subagent's "done". Rerun its checks yourself, read its diff, and confirm that its fix fails without the change before you accept it.
 - Give weaker models bounded tasks whose results a script can check.
 - A Claude Opus subagent runs at effort `medium` at most: never `high`, `xhigh` or `max`.
-- To start omp subagents, follow `omp-subagents`: POWER-1/POWER-2 first, at most one SUPER per project (`omp-spawn --super`), always through `omp-spawn`. Up to 4 sessions sit beside you; more than 4 go to a new tab.
+- To start subagents, follow `subagents`: if the user did not say which agent (built-in subagents, omp, agy, Codex, ...), ask them; start as many as the work needs, one per independent piece. omp sessions always go through `omp-spawn`.
 
 ---
 

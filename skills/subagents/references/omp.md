@@ -1,48 +1,8 @@
----
-name: omp-subagents
-description: Decide when a task needs subagents and which kind (omp sessions on the POWER-1/POWER-2 presets first, one SUPER session per project for heavier or faster work, and only when forced Claude Sonnet with an advisor, then Claude Opus 5.5 at medium effort at most), spawn omp sessions with omp-spawn so they open beside you in your own Herdr tab (more than 4 go to a new tab), and have agy review what omp produced. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" omp sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
----
+# omp subagents with omp-spawn (Herdr)
 
-# Subagents: whether, which, where
+Read this when the agent you spawn is omp. It needs omp, the Herdr app, and `omp-spawn` on the PATH.
 
-Three questions, in this order: should anyone else do this at all, which worker fits, and
-where its pane goes. Then brief it, watch it, check its work, and clean up.
-
-## 1. Delegate only when it pays
-
-A subagent costs tokens, RAM (about 0.5 GB per omp session) and your time reading its result
-back. It knows only what your brief says, and its mistakes sound as confident as its findings.
-
-Roles: Claude is the lead. It plans, writes briefs, checks
-results and ships; it does not type long code itself. omp POWER does the bulk of the work, one
-SUPER per project only when POWER failed or the task needs real planning, and agy reviews.
-
-Do it yourself when the task is a handful of tool calls, a lookup whose target you know, or a
-change in one or two files. Delegate when at least one holds:
-
-- the work splits into pieces that can run **at the same time** without touching the same lines;
-- answering means reading across many files, and you only need the conclusion;
-- it is long, mechanical work whose result a test or script can check;
-- you need an independent review that is not anchored on your own reasoning.
-
-Spawn one worker per independent piece, not one per idea. If you cannot write a clear brief
-(section 5), you do not understand the task well enough to hand it off yet.
-
-Make this call yourself; do not ask the user whether to use subagents. When a task meets the
-bar above, delegate on your own and say in one line who is doing what and why. When it does
-not, just do it.
-
-## 2. Pick the worker
-
-omp first, Claude only when there is truly no other way. Climb
-one rung at a time, and only with a reason you can name:
-
-| Rung | Task | Worker | How |
-|---|---|---|---|
-| 1 | Light to high: edits across many files, tests to write, a migration, a batch, research to summarize | omp **POWER-1 / POWER-2** | `omp-spawn …` (the default pair) |
-| 2 | Heavier than POWER handles (it failed, or the task needs real planning: a feature across modules, a bug whose cause is unknown), or the result is needed sooner | omp **one SUPER-1** + POWER for the rest | `omp-spawn --super …` (at most one SUPER per project at a time; `omp-spawn` enforces it) |
-| 3 | Only when forced: SUPER failed or came back wrong twice, or the task cannot be checked by a test or script and a wrong answer is costly (money, security, data) | Claude **Sonnet + advisor** | Agent tool, `model: "sonnet"` (see below) |
-| 4 | Last resort: Sonnet + advisor failed or was wrong, or the task is deep and risky (architecture, subtle concurrency or security bugs) | Claude **Opus 5.5, effort medium** | Agent tool, `model: "opus"`, `effort: "medium"`. Medium is the highest effort an Opus subagent may use; never `high`, `xhigh` or `max`. |
+## 1. Presets
 
 Presets live under `modelPresets` in `~/.omp/agent/config.yml`. Define three: `POWER-1` and
 `POWER-2` (your everyday worker models) and `SUPER-1` (a stronger planner or advisor for the
@@ -51,25 +11,12 @@ presets again if the user changes them.
 
 If your omp presets cannot read images, tell workers never to open image files; do screenshot and design comparisons yourself.
 
-**At most one SUPER per project**: in one project (one `--cwd`
-folder) never run more than one SUPER session at a time; every other session there is POWER-1 or
-POWER-2. Other projects may each have their own SUPER. `omp-spawn --super` gives the first session
-SUPER-1 and refuses a second one in the same project.
+**At most one SUPER per project**: in one project (one `--cwd` folder) never run more than one
+SUPER session at a time; every other session there is POWER-1 or POWER-2. `omp-spawn --super`
+gives the first session SUPER-1 and refuses a second one in the same project. Use SUPER only when
+POWER failed or the task needs real planning.
 
-Before you use rung 3 or 4, tell the user in one line why omp is not enough.
-
-**Sonnet + advisor.** Agent-tool subagents have no `advisor` tool, so the advice happens in your session:
-
-1. Before you delegate, call `advisor` on your plan and brief when the approach is not obvious.
-2. Spawn the Sonnet subagent with that brief.
-3. Before you accept its result, call `advisor` again with the result and your doubts.
-
-If your session has no `advisor` tool, use a short Agent call with your strongest model (for example `model: "opus"`, effort `medium`) as the
-advisor instead: give it the brief and the result, ask for problems only.
-
-**If you are omp** (no Agent tool): use only the omp rows. Do not start Claude sessions.
-
-## 3. Where the panes go (hard rule)
+## 2. Where the panes go (hard rule)
 
 - **1 to 4 sessions: in your own tab**, to the right of your pane. Always.
 - **More than 4: all of them in a new tab**, never in your tab. One
@@ -114,7 +61,7 @@ and for 6 seconds undoes any jump Herdr makes back to your tab. Later, Herdr may
 your tab on its own when a session finishes and needs attention; that is Herdr's normal
 behaviour for every agent, not a layout bug.
 
-## 4. Spawn
+## 3. Spawn
 
 ```sh
 omp-spawn <count> [--super] --name <name> --cwd <folder> [--task "<text>" | --brief <file>]
@@ -139,23 +86,7 @@ sessions the first preset is the left grid column. The presets live under `model
 the session with `omp --config <that file>`. Never run `/modelpreset switch` inside a subagent:
 it changes every omp session at once.
 
-## 5. Brief
-
-A subagent knows only what you send it. Put anything longer than a few lines in a file and use
-`--brief`. A good brief has:
-
-1. The goal and how to tell it is done (a test that passes, a file that exists, a question
-   answered).
-2. The files, folders or links to start from, and what has been ruled out already.
-3. Limits: what it must not touch, whether it may commit on its branch (subagents never push, merge or deploy), how long to spend.
-4. Which skills it must load (for example `tdd` for a fix in a tested project).
-5. Where to write the result (a file path) and what to put in it, ending with a clear last line
-   such as `DONE` or `BLOCKED: <reason>`.
-
-Give each session its own task. When several work on the same repo, give each its own worktree
-or its own files so they do not edit the same lines.
-
-## 6. Finish notes, talking, reading
+## 4. Finish notes, talking, reading
 
 `omp-spawn` starts a hidden watcher. Each time a subagent finishes a turn, blocks, errors or
 exits, it types one line into **your** terminal:
@@ -182,30 +113,7 @@ hc read <t> | tail -n 60     # its screen and history
 A message sent while omp is still starting is lost. `--task` waits and confirms delivery; when
 you send by hand right after a spawn, check with `hc read <t>` that the text arrived.
 
-## 7. Check the work: agy reviews omp
-
-An omp `DONE` is a claim. Before you accept it:
-
-1. Rerun its checks yourself (tests, lint, the command it says works) and read its diff.
-2. For a big change (several files or modules, a new feature, anything touching money, data or
-   security), have agy review it, read-only, from the repo the subagent worked in. Skip agy for
-   small changes: your own check of the diff and the tests is enough there.
-
-```sh
-cd <repo> && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
-Review the uncommitted changes in this repository (git diff, plus new untracked files) against
-this task: <the task from the brief>. Read only; change nothing. List only real problems:
-bugs, missed requirements, broken or missing tests, security issues, each with file:line and
-why. End with one line: VERDICT: OK or VERDICT: FIX.
-EOF
-)" < /dev/null
-```
-
-`< /dev/null` keeps it from waiting on input. Treat agy's findings as claims too: check each
-one in the code before you send it back to the subagent (`hc send <t> "…"`) or fix it. Claude
-subagents (Sonnet, Opus) get the advisor check from section 2, not agy.
-
-## 8. Clean up
+## 5. Clean up
 
 When the group's work is finished and read:
 
@@ -220,7 +128,7 @@ started, alone. Do not keep idle groups around that nothing will use.
 
 ## When it fails
 
-- `cannot find the Herdr pane this was called from`: see section 3; do not fall back to a new
+- `cannot find the Herdr pane this was called from`: see section 2; do not fall back to a new
   tab.
 - `herdr-app not found` or a window error: the Herdr app must be open on that machine.
 - `preset … not found`: the name is missing under `modelPresets` in `~/.omp/agent/config.yml`.

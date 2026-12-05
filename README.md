@@ -9,7 +9,7 @@ What you get:
 | Master rulebook (`rules/RULES.md`) | `~/.agents/rules/RULES.md` | How agents work: understand → look → plan → act → verify → report → remember, honest reporting, safety, git, shipping. |
 | Persona (`personas/`) | merged into the rulebook | How agents talk to you. `santai-id` = casual Gen Z Indonesian, `plain-en` = plain, friendly English. Add your own. |
 | `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
-| `omp-subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/omp-subagents`, `~/.local/bin/omp-spawn` | When to delegate and to whom: omp POWER/SUPER workers first, Claude Sonnet/Opus only when forced, agy as reviewer. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
+| `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
 | 13 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
@@ -60,11 +60,11 @@ STEP 3 - Install
 - Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--update-skills` only if
   I asked for it). It downloads 13 skills from GitHub and can take a minute or two.
 - If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
-- The `omp-subagents` skill only works with omp and the Herdr terminal app, and needs omp presets
-  named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in `~/.omp/agent/config.yml`. If I use
-  omp: check whether those presets exist; if not, ask me which models I want for each and help me
-  add them. Do not pick models for me. If I do not use omp or Herdr, tell me that this skill
-  will not work for me and ask whether to keep it or remove `~/.claude/skills/omp-subagents`.
+- The `subagents` skill works with any agent. Only its omp part (`omp-spawn`) needs omp and the
+  Herdr terminal app, plus omp presets named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in
+  `~/.omp/agent/config.yml`. If I use omp and Herdr: check whether those presets exist; if not, ask
+  me which models I want for each and help me add them. Do not pick models for me. If I do not use
+  omp, skip this.
 
 STEP 4 - Check that it worked
 - Run `sync-rules --check` (or `~/.local/bin/sync-rules --check`). Every line must say `ok`
@@ -104,9 +104,12 @@ The installer is safe to run again: it keeps an existing `RULES.md`, owner profi
 - **Check for drift:** `sync-rules --check` exits 1 if a generated file was edited by hand.
 - **Profile:** when you correct an agent, it writes the lesson into `owner-profile` so every agent learns it.
 
-## omp subagents (optional)
+## Subagents
 
-`omp-subagents` and `omp-spawn` need [omp](https://github.com/can1357/oh-my-pi) and the Herdr terminal app. Define three presets under `modelPresets` in `~/.omp/agent/config.yml`: `POWER-1` and `POWER-2` (everyday workers) and `SUPER-1` (stronger planner/advisor). Then `omp-spawn 2 --task "..."` opens two workers beside you. Without omp and Herdr, the skill does nothing harmful; delete it if you like.
+The `subagents` skill decides when to delegate, asks which agent to use when you did not say
+(built-in subagents, omp, agy, Codex, ...), and starts as many as the work needs.
+
+For omp, `omp-spawn` needs [omp](https://github.com/can1357/oh-my-pi) and the Herdr terminal app. Define three presets under `modelPresets` in `~/.omp/agent/config.yml`: `POWER-1` and `POWER-2` (everyday workers) and `SUPER-1` (stronger planner/advisor). Then `omp-spawn 2 --task "..."` opens two workers beside you. Details: `skills/subagents/references/omp.md`.
 
 ## Before you rely on it
 
@@ -132,4 +135,4 @@ The skills are downloaded from these repositories at install time and keep their
 
 ## License
 
-MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, owner-profile template, omp-subagents). See [LICENSE](LICENSE).
+MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, owner-profile template, subagents skill). See [LICENSE](LICENSE).
