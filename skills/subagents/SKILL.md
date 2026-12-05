@@ -182,8 +182,8 @@ A subagent's `DONE` is a claim, not proof. Before you accept it:
 
 1. Rerun its checks yourself: the tests, lint, or the command it says works. Read its diff.
 2. For a big change (several files or modules, a new feature, anything touching money, data or
-   security), have a **different** agent review it, read-only. For example agy reviewing the
-   work of omp:
+   security), have a **different** agent review it, read-only: any agent other than the one that wrote
+   it (omp, agy, a built-in subagent, ...). For example with agy:
 
 ```sh
 cd "<project>" && agy --mode plan --print-timeout 600s -p "$(cat <<'EOF'
