@@ -104,8 +104,8 @@ if [ "$CLEAN" -eq 1 ]; then
       [ -L "$entry" ] && in_set "$name" && [ "$(readlink "$entry")" = "$SKILLS/$name" ] || stash "$entry"
     done
   done
-  # Other places agents read skills from (npx skills, Codex, OpenCode, Gemini CLI).
-  for folder in "$HOME/.agents/skills" "$HOME/.agent/skills" "$HOME/.codex/skills" \
+  # Other places agents read skills from (npx skills, Codex, OpenCode, Gemini CLI, omp auto-learn).
+  for folder in "$HOME/.agents/skills" "$HOME/.agent/skills" "$HOME/.codex/skills" "$HOME/.omp/agent/managed-skills" \
     "$HOME/.gemini/skills" "$HOME/.config/opencode/skills" "$HOME/.config/opencode/skill"; do
     for entry in "$folder"/*; do
       [ -e "$entry" ] || [ -L "$entry" ] || continue

@@ -44,7 +44,8 @@ STEP 1 - Check my machine and tell me what you found
   `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`.
 - Which skills I already have, in every folder agents read skills from: `~/.claude/skills`,
   `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`,
-  `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`. Also any Claude Code plugins
+  `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`, `~/.omp/agent/managed-skills`.
+  Also any Claude Code plugins
   that bring their own skills (`claude plugin list`).
 Show me a short list of what you found.
 
@@ -190,7 +191,7 @@ Then open your agent and say **"set up my owner profile"**. Needs `bash`, `git` 
 
 The installer is safe to run again: it keeps an existing `RULES.md`, owner profile and skills, and backs up any `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` that `sync-rules` did not write. Add `--update-skills` to refresh the upstream skills.
 
-Coming from another setup (other skill packs, superpowers, your own rules) and want only this one? Use `--clean`. It moves every skill that is not part of this setup out of all the folders Claude Code, omp and agy read skills from (`~/.claude/skills`, `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`), plus your old `RULES.md`, into `~/.agent-setup-backup/<date>/`. It also disables Claude Code plugins that ship their own skills (omp loads those too; `claude plugin enable <id>` undoes it) and refreshes every skill to the upstream version. Your `owner-profile`, Claude.ai's `synced` folder and dot folders such as Codex's `.system` stay. Nothing is deleted: to bring a file back, move it to the same path under your home folder. Skills inside a project (`<repo>/.claude/skills`) are not touched.
+Coming from another setup (other skill packs, superpowers, your own rules) and want only this one? Use `--clean`. It moves every skill that is not part of this setup out of all the folders Claude Code, omp and agy read skills from (`~/.claude/skills`, `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`, omp's auto-learned `~/.omp/agent/managed-skills`), plus your old `RULES.md`, into `~/.agent-setup-backup/<date>/`. It also disables Claude Code plugins that ship their own skills (omp loads those too; `claude plugin enable <id>` undoes it) and refreshes every skill to the upstream version. Your `owner-profile`, Claude.ai's `synced` folder and dot folders such as Codex's `.system` stay. Nothing is deleted: to bring a file back, move it to the same path under your home folder. Skills inside a project (`<repo>/.claude/skills`) are not touched.
 
 ## Daily use
 
