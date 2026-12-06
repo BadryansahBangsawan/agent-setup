@@ -19,7 +19,6 @@ to-spec	mattpocock/skills	skills/engineering/to-spec	MIT
 cloudflare	cloudflare/skills	skills/cloudflare	Apache-2.0
 web-perf	cloudflare/skills	skills/web-perf	Apache-2.0
 hono	honojs/skills	skills/hono	MIT
-tanstack-start-best-practices	deckardger/tanstack-agent-skills	skills/tanstack-start	MIT
 tanstack-query-best-practices	deckardger/tanstack-agent-skills	skills/tanstack-query	MIT
 playwright-cli	microsoft/playwright-cli	skills/playwright-cli	Apache-2.0
 navigation-3	android/skills	navigation/navigation-3	Apache-2.0

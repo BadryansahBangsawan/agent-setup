@@ -13,7 +13,7 @@ What you get:
 | `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
 | Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, and Claude attribution off. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
-| 29 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
+| 28 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
 ## Quick start: let your AI agent do it
 
@@ -67,7 +67,7 @@ STEP 3 - Install
 - Read `install.sh` before running it, and tell me in 3 lines what it will do.
 - Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--update-skills` and
   `--guards` only if I asked for them). If I chose the guards and `gitleaks` is missing, offer to
-  install it (`brew install gitleaks` on macOS). It downloads 29 skills from GitHub and can take a few minutes.
+  install it (`brew install gitleaks` on macOS). It downloads 28 skills from GitHub and can take a few minutes.
 - If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
 - The `subagents` skill works with any agent. Only its omp part (`omp-spawn`) needs omp and the
   Herdr terminal app, plus omp presets named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in
@@ -201,7 +201,7 @@ For agy as a subagent, agy's print mode cannot answer its own approval prompts, 
 | architecture-review | [getsentry/warden](https://github.com/getsentry/warden) | Apache-2.0 |
 | cloudflare, web-perf | [cloudflare/skills](https://github.com/cloudflare/skills) | Apache-2.0 |
 | hono | [honojs/skills](https://github.com/honojs/skills) | MIT |
-| tanstack-start-best-practices, tanstack-query-best-practices | [deckardger/tanstack-agent-skills](https://github.com/deckardger/tanstack-agent-skills) | MIT |
+| tanstack-query-best-practices | [deckardger/tanstack-agent-skills](https://github.com/deckardger/tanstack-agent-skills) | MIT |
 | playwright-cli | [microsoft/playwright-cli](https://github.com/microsoft/playwright-cli) | Apache-2.0 |
 | navigation-3, jetpack-compose-performance, r8-analyzer, anr-audit-and-fix | [android/skills](https://github.com/android/skills) | Apache-2.0 |
 | mcp-builder | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 |
@@ -215,6 +215,8 @@ For agy as a subagent, agy's print mode cannot answer its own approval prompts, 
 | security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT |
 
 The skills are downloaded from these repositories at install time and keep their own licenses. To add or remove one, edit `skills.tsv` and the Skills table in `rules/RULES.md`.
+
+TanStack Start and TanStack Router have no global skill here: their official skills ship inside the npm packages, matched to the installed version, and the rulebook tells agents to load them with [TanStack Intent](https://tanstack.com/intent) (`bunx @tanstack/intent@latest list`). `install.sh` does not delete a skill dropped from `skills.tsv`; remove its folder from `~/.claude/skills` and its links in omp and agy by hand.
 
 ## License
 

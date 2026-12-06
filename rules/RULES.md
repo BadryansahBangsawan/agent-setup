@@ -119,7 +119,8 @@ Use a table when several items share the same fields. Leave out sections that ar
 | Choosing or building on Cloudflare (Workers, D1, R2, KV, Queues, AI), or a Cloudflare error page | `cloudflare` |
 | A slow website, Core Web Vitals, or a Lighthouse score | `web-perf` |
 | An API or server built with Hono | `hono` |
-| A full-stack app with TanStack Start, or data fetching with TanStack Query | `tanstack-start-best-practices`, `tanstack-query-best-practices` |
+| A project with TanStack Start or TanStack Router | The official skills shipped in its packages: run `bunx @tanstack/intent@latest list` in the project, then `bunx @tanstack/intent@latest load <package>#<skill>` for each skill the task needs |
+| Data fetching with TanStack Query | `tanstack-query-best-practices` |
 | Testing or checking a web page in a real browser, or writing Playwright tests | `playwright-cli` |
 | Android: Navigation 3, slow Compose screens, R8/ProGuard keep rules, or ANRs | `navigation-3`, `jetpack-compose-performance`, `r8-analyzer`, `anr-audit-and-fix` |
 | Building an MCP server | `mcp-builder` |
@@ -137,6 +138,7 @@ Rules for using them:
 - `verification-before-completion` applies to every task that changes something. Load it last, before shipping and the final report.
 - `improve-codebase-architecture` does not load on its own. Load it by name when the task asks for an architecture scan. After its report, ask the user which candidate to explore; its last step then uses `grilling` and `domain-modeling`.
 - When a skill tells you to confirm something with the user and there is no user to ask, follow step 1 of the Workflow. For `code-review` with no fixed point in the brief, use the merge-base with the default branch.
+- `tdd` says to confirm the seams with the user before writing tests. Pick them yourself from the public interface and name them in one line as you start; ask only when the choice changes what gets built. This overrides that step of the skill.
 - Specs go in `docs/specs/<feature>.md` (Workflow step 1), also from `to-spec`, unless the project's own docs name an issue tracker. `to-spec` and `code-review` mention `/setup-matt-pocock-skills` and triage labels; that command is not installed, so skip it. `code-review` takes its spec from that file, the PR description, or the task.
 - ADRs go in the project's existing ADR folder; if it has none, `docs/adr/`, for both `documentation-and-adrs` and `domain-modeling`.
 - Worktrees need no permission: when work needs isolation (parallel agents, a risky change), use the harness's own worktree tool if it has one, otherwise `git worktree add .worktrees/<name> -b <name>` with `.worktrees/` git-ignored. Remove each worktree once its branch is merged.
@@ -151,7 +153,8 @@ Rules for using them:
 2. If it fails only in a larger run, suspect ordering or shared state: caches, ports, a shared server or page, environment variables, machine load. Find the smallest case that fails.
 3. State the root cause in one sentence with evidence. Decide whether the code or the test is wrong.
 4. Fix it, then prove it both ways: the check passes with the fix and fails without it, under the same conditions.
-5. Check what else depends on what you changed. Before changing config, a path, a shared helper, or a public name, search the whole repository, tests and docs included.
+5. If three fixes in a row have failed, stop. Each new failure points at the design, not the last guess: go back to the root cause, question the architecture, and tell the user before a fourth attempt.
+6. Check what else depends on what you changed. Before changing config, a path, a shared helper, or a public name, search the whole repository, tests and docs included.
 
 ## Tests
 
