@@ -6,7 +6,8 @@
 #   ./install.sh --update-skills       also replace installed skills with the newest versions
 #                                      (never owner-profile)
 #   ./install.sh --guards              also install the hard checks: a Claude Code PreToolUse
-#                                      guard and global git hooks (secret scan, no AI attribution)
+#                                      guard, an omp skill guard, and global git hooks (secret
+#                                      scan, no AI attribution)
 #   ./install.sh --clean               switch fully to this setup: move every skill that is not
 #                                      part of it (from all the folders the agents read), and the
 #                                      old RULES.md, into ~/.agent-setup-backup/<date>/, disable
@@ -28,7 +29,7 @@ while [ $# -gt 0 ]; do
     --update-skills) UPDATE_SKILLS=1; shift ;;
     --guards) GUARDS=1; shift ;;
     --clean) CLEAN=1; UPDATE_SKILLS=1; shift ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -218,6 +219,17 @@ json.dump(data, open(path, "w"), indent=2)
 open(path, "a").write("\n")
 PY
   echo "written  $SETTINGS (PreToolUse guard, attribution off)"
+
+  # omp: an extension that blocks frontend edits and commits until the required skill is read.
+  if [ -d "$HOME/.omp" ]; then
+    EXT="$HOME/.omp/agent/extensions/skill-guard.ts"
+    mkdir -p "$(dirname "$EXT")"
+    if [ -f "$EXT" ] && ! cmp -s "$EXT" "$ROOT/hooks/omp/skill-guard.ts"; then
+      cp "$EXT" "$EXT.bak-$STAMP" && echo "backup   $EXT.bak-$STAMP"
+    fi
+    cp "$ROOT/hooks/omp/skill-guard.ts" "$EXT"
+    echo "written  $EXT"
+  fi
 
   # Git, for every agent: global hooks that also run each repository's own hooks.
   HOOKS="$HOME/.config/git/hooks"

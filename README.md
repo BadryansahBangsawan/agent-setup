@@ -11,7 +11,7 @@ What you get:
 | `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
-| Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, a reminder to load `app-completeness` before editing UI files, and Claude attribution off. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
+| Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.omp/agent/extensions/skill-guard.ts`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, a reminder to load `app-completeness` before editing UI files, and Claude attribution off. omp: no frontend edit before `impeccable`, `tdd` or `hyperframes` is read, no `git commit`/`push` before `verification-before-completion`, a one-time reminder for `app-completeness` on UI files and one for the Skills table on the first code edit. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
 | `app-completeness` skill (`skills/`) | `~/.claude/skills/app-completeness` | Makes agents finish what they build: a catalogue of the standard behaviours users expect per building block (sidebar toggle and mobile drawer, loading/empty/error states, form errors and double-submit guard, dialog focus, confirm or undo for deletes, 404 pages, titles and meta, phone layout) and a required click-through with `playwright-cli` at desktop and phone size before UI work is called done. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
 | 28 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
@@ -68,7 +68,8 @@ Ask me these, one at a time:
    with the upstream versions (`--update-skills`).
 4. Whether I want the guards (`--guards`). Explain in plain words: a Claude Code hook that blocks a
    commit or push until the agent ran its verification skill, and blocks skipping git hooks,
-   force-push and global macOS `defaults write`; plus global git hooks (git `core.hooksPath`) that
+   force-push and global macOS `defaults write`; an omp extension (if I use omp) that blocks
+   frontend edits and commits until the agent read the required skill; plus global git hooks (git `core.hooksPath`) that
    scan every commit for secrets with gitleaks and reject AI attribution lines. They apply to
    every repository on this computer. If `core.hooksPath` is already set, the installer leaves it
    alone and skips the git part. Default: no, unless I say yes.
@@ -100,6 +101,7 @@ STEP 4 - Check that it worked
 - If I chose the guards: `echo '{"tool_name":"Bash","tool_input":{"command":"git commit --no-verify"}}'
   | python3 ~/.claude/hooks/guard.py` must print a `deny` decision, and
   `git config --global core.hooksPath` must print `~/.config/git/hooks` (as a full path).
+  If I use omp, `~/.omp/agent/extensions/skill-guard.ts` must exist.
 Show me the results. If anything failed, show the exact output and ask me what to do.
 
 STEP 5 - Fill in my owner profile
@@ -180,7 +182,7 @@ git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup
 cd ~/agent-setup
 ./install.sh                      # asks which persona
 ./install.sh --persona santai-id  # or choose directly
-./install.sh --guards             # optional: Claude Code guard + global git hooks
+./install.sh --guards             # optional: Claude Code and omp guards + global git hooks
 ./install.sh --clean              # switch fully: move old skills and rules out of the way
 ```
 
@@ -210,7 +212,7 @@ For agy as a subagent, agy's print mode cannot answer its own approval prompts, 
 
 - The **Shipping** section lets agents commit, push, merge and deploy without asking once checks pass. Remove or soften it in `RULES.md` if you want to approve every push.
 - The rulebook forbids AI attribution in commits (no `Co-Authored-By` lines). Delete that line if you want it, and with `--guards` also the `commit-msg` block in `~/.config/git/hooks/_dispatch` and the `attribution` key in `~/.claude/settings.json`.
-- With `--guards`, Claude Code cannot commit or push until it has loaded the `verification-before-completion` skill in that session. If it is blocked, it is told why. To map SSH hosts to a skill that must be loaded first, add `~/.claude/hooks/guard.json` with `{"ssh_skills": {"<host regex>": "<skill name>"}}`. A hook "ask" is not documented to prompt in `bypassPermissions` mode, so risky commands are denied outright and you run them yourself with `! <command>`.
+- With `--guards`, Claude Code cannot commit or push until it has loaded the `verification-before-completion` skill in that session. If it is blocked, it is told why. To map SSH hosts to a skill that must be loaded first, add `~/.claude/hooks/guard.json` with `{"ssh_skills": {"<host regex>": "<skill name>"}}`. In omp the same checks come from `~/.omp/agent/extensions/skill-guard.ts` (turn it off for one run with `OMP_SKILL_GUARD=0`; blocks are logged to `~/.omp/agent/skill-guard.log`). A hook "ask" is not documented to prompt in `bypassPermissions` mode, so risky commands are denied outright and you run them yourself with `! <command>`.
 - The `owner-profile` you fill in is personal. Don't publish it.
 
 ## Skills
