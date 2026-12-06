@@ -48,7 +48,7 @@ Rules for the checklist:
 
 ## Step 3. Before you say done: use it like a user
 
-**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). Run `playwright-cli` from a temporary folder (`cd "$(mktemp -d)"`), never from the repo: it writes its snapshots to `.playwright-cli/` in the current folder. Close the browser (`playwright-cli close-all`) and delete that folder when done. If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Do this minimum pass on every page you changed:
+**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). Run `playwright-cli` from a temporary folder (`cd "$(mktemp -d)"`), never from the repo: it writes its snapshots to `.playwright-cli/` in the current folder. When done, close the browser (`playwright-cli close-all`), stop the dev server you started, and delete that folder. If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Do this minimum pass on every page you changed:
 
 1. Open the page at 1440×900, then `resize 390 844`. Check nothing is cut off or overlapping, and that the sidebar becomes a drawer that opens and closes.
 2. Click every new control and confirm its result with `snapshot`. Submit each form three ways: valid input, invalid input (errors show and the input is kept), and a double click (exactly one request in `requests`).

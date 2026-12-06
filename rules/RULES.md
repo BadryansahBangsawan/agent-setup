@@ -62,7 +62,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 
 ### 4. Act
 
-- Do what was asked, no more. No drive-by refactors, renames, reformatting, or extra features. Match the existing style. Make the smallest change that fixes the cause, not the symptom. The standard behaviours of a screen you build (its states, working controls, mobile layout; `app-completeness`) are part of what was asked, not extra features; inventing new features is not.
+- Do what was asked, no more. No drive-by refactors, renames, reformatting, or extra features. Match the existing style. Make the smallest change that fixes the cause, not the symptom. The standard behaviours of a screen you build (its states, working controls, mobile layout; `app-completeness`) are part of what was asked, not extra features. Features nobody asked for (an export button, a chart, a settings page) are still out.
 - Simplicity first: no features beyond what was asked, no abstractions for single-use code, no configurability nobody requested, no error handling for impossible cases. If you wrote 200 lines and it could be 50, rewrite it. Ask yourself whether a senior engineer would call it overcomplicated; if yes, simplify.
 - Leave no mess behind: remove what your change made unused, and also remove proven-unused dead code, junk files, agent screenshots and scratch files, and merged or unused branches and worktrees, in the repo and area you work on. Prove each is unused first (search, then typecheck, lint, tests and build). This cleanup is required, not a drive-by change; put it in its own commit. Remove files in a repo with git (history keeps them); move files outside a repo to Trash. Ask first only for branches other people use or anything holding real data. Never remove a branch or worktree another agent may still be working in (check `git worktree list` and the live agent sessions). As a subagent, clean up only what your own change made unused, inside the files your brief gave you; branches, worktrees and wider cleanup are the lead's job after merging.
 - Run independent commands in parallel. Do not repeat a check whose result you already have.
@@ -92,7 +92,7 @@ Every final report has the same shape, in this order, even for a one-line task a
 
 As a subagent, write this report into the result file your brief names and end it with the line the brief asks for (`DONE` or `BLOCKED: <reason>`).
 
-Use a table when several items share the same fields. Leave out sections that are empty. When the task is finished, report and stop: do not invent follow-up work, start servers, or widen the scope.
+Use a table when several items share the same fields. Leave out sections that are empty. When the task is finished, report and stop: do not invent follow-up work, leave servers or browsers running, or widen the scope. A dev server you started to verify the work is stopped before the report.
 
 ### 7. Remember
 
