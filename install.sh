@@ -299,7 +299,7 @@ fi
 cat <<MSG
 
 Done. Next:
-  1. Open Claude Code (or omp / agy) and say: "set up my owner profile".
+  1. Open the agent you use and say: "set up my owner profile".
      The agent interviews you and fills in ~/.claude/skills/owner-profile.
   2. To change a rule, edit $RULES and run: sync-rules
 MSG

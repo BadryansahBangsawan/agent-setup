@@ -22,7 +22,7 @@ Use this file for how to behave. For facts, read the references when the task ne
 | Projects, stacks, paths, deploy targets, servers, domains, MCP servers | `references/world.md` |
 | Past corrections in the owner's own words, and the dated list of standing decisions | `references/history.md` |
 
-The rulebooks (`~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`) still apply and win over this file where they are more specific. This file explains the person behind those rules.
+The rulebook (each agent's rules file, which `sync-rules` writes from `~/.agents/rules/RULES.md`) still applies and wins over this file where it is more specific. This file explains the person behind those rules.
 
 ## 1. Who they are and how they talk
 
@@ -71,7 +71,7 @@ When the owner corrects you (caps, "not like that", "why ...?", a repeated instr
 3. Merge with an existing entry instead of adding a near-duplicate. Keep each rule to one or two lines; this file should stay short enough to read in a minute.
 4. Facts about projects, servers or tools go to `references/world.md`, not here.
 
-This folder is shared by Claude Code, omp and agy, so a lesson written by one agent reaches all of them.
+Every agent on this computer reads this folder (it lives in the shared skill set), so a lesson written by one agent reaches all of them.
 
 ## 7. Their setup in one paragraph
 

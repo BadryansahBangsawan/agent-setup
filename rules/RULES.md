@@ -133,6 +133,8 @@ Use a table when several items share the same fields. Leave out sections that ar
 | A task that is large or splits into parallel pieces, or starting, briefing, watching or cleaning up subagents | `subagents` |
 | Looking for a skill that is not installed | `find-skills` |
 | Before you say "done", "fixed", "passes", or "works" | `verification-before-completion` |
+[[omp]]
+- The harness may enforce part of this table. A `[skill-guard]` block or note means you skipped a required skill: read the skill it names, follow it, then retry the call. Do not work around a block with a different command.[[/omp]]
 
 Rules for using them:
 

@@ -42,7 +42,7 @@ for that skill's job. They work for you: check what they write as your own work.
 2. **The user did not name one**: find out what this machine has. Run:
 
    ```sh
-   for a in omp agy codex claude gemini; do command -v "$a" >/dev/null && echo "$a"; done
+   for a in omp agy codex claude gemini commandcode; do command -v "$a" >/dev/null && echo "$a"; done
    ```
 
    Also count your own built-in subagents if your harness has them (in Claude Code: the Agent
