@@ -169,7 +169,7 @@ which piece.
 | It ends with `DONE` | Go to step 8. |
 | It ends with `BLOCKED: <reason>` | If your brief or the code answers it, answer it (send a follow-up or restart it with a better brief). If only the user can answer, **ask the user**. |
 | It asks a question in the middle | Same as BLOCKED. |
-| It errors (quota, rate limit, model error, crash) | Read the error. Do not retry more than once. Quota or rate limit: if your rules or the owner profile describe an account switcher for that agent, follow it, then restart the piece once; otherwise tell the user and ask whether to wait, switch preset/agent, or stop. |
+| It errors (quota, rate limit, model error, crash) | Read the error. Do not retry more than once. Quota or rate limit: tell the user and ask whether to wait, switch preset/agent, or stop. |
 | It runs much longer than expected and shows no progress | Read its log or screen. If it is stuck, interrupt it, and restart once with a smaller task. |
 | It finished but wrote no result file, or no `DONE` line | Treat it as not done. Read its log to see why. |
 | It changed files outside its brief | Do not keep those changes. Restore them and tell the user. |
