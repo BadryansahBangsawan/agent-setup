@@ -11,7 +11,8 @@ What you get:
 | `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
-| Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, and Claude attribution off. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
+| Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, a reminder to load `app-completeness` before editing UI files, and Claude attribution off. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
+| `app-completeness` skill (`skills/`) | `~/.claude/skills/app-completeness` | Makes agents finish what they build: a catalogue of the standard behaviours users expect per building block (sidebar toggle and mobile drawer, loading/empty/error states, form errors and double-submit guard, dialog focus, confirm or undo for deletes, 404 pages, titles and meta, phone layout) and a required click-through with `playwright-cli` at desktop and phone size before UI work is called done. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
 | 28 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
@@ -216,8 +217,10 @@ For agy as a subagent, agy's print mode cannot answer its own approval prompts, 
 
 The skills are downloaded from these repositories at install time and keep their own licenses. To add or remove one, edit `skills.tsv` and the Skills table in `rules/RULES.md`.
 
+The browser check in `app-completeness` drives `playwright-cli`, which uses Google Chrome by default. Without Chrome, run `playwright-cli install-browser chromium` once and add `export PLAYWRIGHT_MCP_BROWSER=chromium` to your shell profile (`~/.zshenv` and `~/.bashrc`).
+
 TanStack Start and TanStack Router have no global skill here: their official skills ship inside the npm packages, matched to the installed version, and the rulebook tells agents to load them with [TanStack Intent](https://tanstack.com/intent) (`bunx @tanstack/intent@latest list`). `install.sh` does not delete a skill dropped from `skills.tsv`; remove its folder from `~/.claude/skills` and its links in omp and agy by hand.
 
 ## License
 
-MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, guard and git hooks, owner-profile template, subagents and production-patterns skills). See [LICENSE](LICENSE).
+MIT for the files in this repository (rulebook, personas, `sync-rules`, `omp-spawn`, `install.sh`, guard and git hooks, owner-profile template, subagents, production-patterns and app-completeness skills). See [LICENSE](LICENSE).

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse guard for Bash calls: turns a few rulebook rules into hard checks.
+"""PreToolUse guard: turns a few rulebook rules into hard checks.
+
+Bash calls:
 
 - git commit/push only after the verification-before-completion skill was loaded.
 - ssh/scp/rsync/sftp to a host listed in ~/.claude/hooks/guard.json ("ssh_skills": {host regex: skill})
@@ -8,6 +10,9 @@
 - `defaults write/delete` on the global domain is denied; other domains ask.
 - `npx skills add ... -y` is denied (third-party skills are read before install).
 - Force-push is denied: a hook "ask" is not documented to prompt in bypassPermissions mode.
+
+Edit/Write calls:
+- Editing a frontend file before the app-completeness skill was loaded adds a reminder (no block).
 
 Fails open: any error in this script lets the call through.
 """
@@ -22,6 +27,8 @@ GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "-
 SSH_TOOLS = {"ssh", "scp", "sftp", "rsync", "mosh"}
 GLOBAL_DOMAINS = {"-g", "-globalDomain", "NSGlobalDomain"}
 CONFIG = os.path.expanduser("~/.claude/hooks/guard.json")
+WRITE_TOOLS = {"Edit", "Write", "MultiEdit"}
+FRONTEND_FILE = re.compile(r"\.(tsx|jsx|vue|svelte|css|scss|sass|less|html)$", re.I)
 
 
 def ssh_skills():
@@ -126,8 +133,26 @@ def check(tokens, transcript):
     return None
 
 
+def remind_ui(data):
+    path = (data.get("tool_input") or {}).get("file_path") or ""
+    if not FRONTEND_FILE.search(path):
+        return
+    transcript = transcripts_of(data)
+    if skill_loaded(transcript, "app-completeness") or skill_loaded(transcript, "hyperframes"):
+        return
+    print(json.dumps({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "additionalContext": "guard: you are editing UI and have not loaded the app-completeness skill. Load it now: it lists the "
+        "standard behaviours this screen needs (states, working controls, sidebar toggle, form errors, phone layout) and the "
+        "browser check required before you report done.",
+    }}))
+
+
 def main():
     data = json.load(sys.stdin)
+    if data.get("tool_name") in WRITE_TOOLS:
+        remind_ui(data)
+        return
     if data.get("tool_name") != "Bash":
         return
     command = (data.get("tool_input") or {}).get("command") or ""

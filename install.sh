@@ -129,7 +129,7 @@ done
 
 # 7. Optional hard checks (--guards).
 if [ "$GUARDS" -eq 1 ]; then
-  # Claude Code: a PreToolUse guard on Bash calls, and no Claude attribution in commits or PRs.
+  # Claude Code: a PreToolUse guard on Bash and file-edit calls, and no Claude attribution in commits or PRs.
   mkdir -p "$HOME/.claude/hooks"
   cp "$ROOT/hooks/claude/guard.py" "$HOME/.claude/hooks/guard.py"
   echo "written  $HOME/.claude/hooks/guard.py"
@@ -141,8 +141,9 @@ path = sys.argv[1]
 data = json.load(open(path)) if os.path.exists(path) else {}
 command = "python3 ~/.claude/hooks/guard.py"
 pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
-if not any(h.get("command") == command for entry in pre for h in entry.get("hooks", [])):
-    pre.append({"matcher": "Bash", "hooks": [{"type": "command", "command": command, "timeout": 10}]})
+for matcher in ("Bash", "Edit|Write|MultiEdit"):
+    if not any(entry.get("matcher") == matcher and any(h.get("command") == command for h in entry.get("hooks", [])) for entry in pre):
+        pre.append({"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": 10}]})
 data.setdefault("attribution", {"commit": "", "pr": "", "sessionUrl": False})
 json.dump(data, open(path, "w"), indent=2)
 open(path, "a").write("\n")

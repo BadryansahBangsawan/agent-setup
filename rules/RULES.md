@@ -75,6 +75,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 
 - Prove each change with direct evidence: run the program, the test, the request or the command, and read its output. Reading your own edit back is not proof.
 - The project's own gates pass: lint, types, tests, format. Note the exit codes.
+- UI work is proven by using it: click through every changed screen in a real browser (or emulator) at desktop and phone size, with empty, long and failing data, as `app-completeness` step 3 says. A passing build is not proof that the UI works.
 - The working tree holds only what you meant to change.
 - **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. Docs include specs, ADRs, `GLOSSARY.md`, `DESIGN.md` and `PRODUCT.md`, also when a skill tells you to write them. Only the lead agent writes docs (a skill's own sub-agent, such as `impeccable`'s documenter, writes them for the lead): as a subagent, never edit them; list in your result which docs need what change, and the agent that started you writes the docs once, for its own work and every subagent's merged work together. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
 - Load `verification-before-completion` before the report.
@@ -108,6 +109,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | Writing a new feature or a bug fix in a project that has tests | `tdd` |
 | Planning, building, changing or reviewing a feature that touches money or balances, stock or quotas, payments or webhooks, double-submits or retries, external APIs, queues or background jobs, emails after a database write, several tenants or branches, record-level permissions, personal or financial data, heavy traffic, or a deploy to a live app | `production-patterns` |
 | Building or restyling a page, a component, or a layout | `impeccable` |
+| Building or changing any screen or user-facing feature in a website or app (page, dashboard, form, table, navigation, login flow), even when only the feature is named | `app-completeness` |
 | A request to review a diff, a branch, or a pull request against its spec and the repo's standards | `code-review` |
 | Designing or changing a module's interface, or a refactor that moves code between modules | `codebase-design` |
 | A request to scan a codebase for architecture problems, or to check whether AI-written code has grown messy | `architecture-review` (health check), then `improve-codebase-architecture` (fixes) |
