@@ -7,21 +7,28 @@
 #                                      (never owner-profile)
 #   ./install.sh --guards              also install the hard checks: a Claude Code PreToolUse
 #                                      guard and global git hooks (secret scan, no AI attribution)
+#   ./install.sh --clean               switch fully to this setup: move every skill that is not
+#                                      part of it (from all the folders the agents read), and the
+#                                      old RULES.md, into ~/.agent-setup-backup/<date>/, disable
+#                                      Claude plugins that bring their own skills, and refresh the
+#                                      skills (implies --update-skills; owner-profile is kept)
 #
 # Safe to run again: existing files are kept, and rulebooks that sync-rules did not write are
-# backed up before they are replaced.
+# backed up before they are replaced. --clean moves files, it never deletes them.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 PERSONA=""
 UPDATE_SKILLS=0
 GUARDS=0
+CLEAN=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --persona) PERSONA="${2:-}"; shift 2 ;;
     --update-skills) UPDATE_SKILLS=1; shift ;;
     --guards) GUARDS=1; shift ;;
-    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --clean) CLEAN=1; UPDATE_SKILLS=1; shift ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -34,10 +41,18 @@ SKILLS="$HOME/.claude/skills"
 RULES="$HOME/.agents/rules/RULES.md"
 BIN="$HOME/.local/bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP="$HOME/.agent-setup-backup/$STAMP"
 mkdir -p "$SKILLS" "$(dirname "$RULES")" "$BIN" "$HOME/.claude"
 
+stash() { # move $1 into $BACKUP, keeping its path under $HOME
+  local rel="${1#"$HOME"/}"
+  mkdir -p "$BACKUP/$(dirname "$rel")"
+  mv "$1" "$BACKUP/$rel"
+  echo "moved    $1 -> $BACKUP/$rel"
+}
+
 # 1. Master rulebook, with the chosen persona.
-if [ -f "$RULES" ]; then
+if [ -f "$RULES" ] && [ "$CLEAN" -eq 0 ]; then
   echo "kept     $RULES (already exists)"
 else
   if [ -z "$PERSONA" ]; then
@@ -48,6 +63,7 @@ else
     PERSONA="${PERSONA:-plain-en}"
   fi
   [ -f "$ROOT/personas/$PERSONA.md" ] || { echo "no persona named $PERSONA" >&2; exit 2; }
+  [ -f "$RULES" ] && stash "$RULES"
   python3 - "$ROOT/rules/RULES.md" "$ROOT/personas/$PERSONA.md" "$RULES" <<'PY'
 import sys
 template, persona, out = sys.argv[1:]
@@ -63,6 +79,59 @@ for tool in sync-rules omp-spawn; do
   cp "$ROOT/bin/$tool" "$BIN/$tool" && chmod +x "$BIN/$tool"
   echo "written  $BIN/$tool"
 done
+
+# 2b. --clean: move away every skill that is not part of this setup, from every folder that
+#     Claude Code, omp or agy reads skills from, and disable Claude plugins that ship skills
+#     (omp loads those too). owner-profile, Claude.ai's synced/ folder and dot entries
+#     (such as Codex's built-in .system) stay.
+if [ "$CLEAN" -eq 1 ]; then
+  KEEP=" owner-profile "
+  for dir in "$ROOT"/skills/*/; do KEEP+="$(basename "$dir") "; done
+  while IFS=$'\t' read -r name _; do [ -n "$name" ] && KEEP+="$name "; done < <(grep -v '^#' "$ROOT/skills.tsv")
+  in_set() { case "$KEEP" in *" $1 "*) return 0 ;; esac; return 1; }
+
+  for entry in "$SKILLS"/*; do
+    [ -e "$entry" ] || [ -L "$entry" ] || continue
+    name="$(basename "$entry")"
+    [ "$name" = synced ] || in_set "$name" || stash "$entry"
+  done
+  # omp and agy: keep only links to this skill set; step 5 links the rest again.
+  for folder in "$HOME/.omp/agent/skills" "$HOME/.gemini/config/skills"; do
+    for entry in "$folder"/*; do
+      [ -e "$entry" ] || [ -L "$entry" ] || continue
+      name="$(basename "$entry")"
+      [ -L "$entry" ] && in_set "$name" && [ "$(readlink "$entry")" = "$SKILLS/$name" ] || stash "$entry"
+    done
+  done
+  # Other places agents read skills from (npx skills, Codex, OpenCode, Gemini CLI).
+  for folder in "$HOME/.agents/skills" "$HOME/.agent/skills" "$HOME/.codex/skills" \
+    "$HOME/.gemini/skills" "$HOME/.config/opencode/skills" "$HOME/.config/opencode/skill"; do
+    for entry in "$folder"/*; do
+      [ -e "$entry" ] || [ -L "$entry" ] || continue
+      stash "$entry"
+    done
+  done
+  [ -f "$HOME/.agents/.skill-lock.json" ] && stash "$HOME/.agents/.skill-lock.json"
+
+  if command -v claude >/dev/null; then
+    claude plugin list --json 2>/dev/null | python3 -c '
+import json, os, sys
+try:
+    plugins = json.load(sys.stdin)
+except ValueError:
+    plugins = []
+for p in plugins:
+    if p.get("enabled") and os.path.isdir(os.path.join(p.get("installPath", ""), "skills")):
+        print(p["id"], p.get("scope", "user"))
+' | while read -r id scope; do
+      if claude plugin disable "$id" --scope "$scope" >/dev/null 2>&1; then
+        echo "disabled Claude plugin $id (it ships its own skills; undo: claude plugin enable $id)"
+      else
+        echo "FAILED   could not disable Claude plugin $id; disable it with /plugin" >&2
+      fi
+    done
+  fi
+fi
 
 # 3. This repo's own skills: the owner-profile template and subagents.
 #    An existing folder is kept; with --update-skills it is replaced, except owner-profile,
@@ -166,6 +235,12 @@ PY
     echo "written  $HOOKS (core.hooksPath)"
     command -v gitleaks >/dev/null || echo "  Note: install gitleaks (brew install gitleaks) or the secret scan is skipped."
   fi
+fi
+
+if [ "$CLEAN" -eq 1 ] && [ -d "$BACKUP" ]; then
+  echo
+  echo "Old skills and rules are in $BACKUP"
+  echo "  To bring one back, move it to the same path under your home folder."
 fi
 
 cat <<MSG

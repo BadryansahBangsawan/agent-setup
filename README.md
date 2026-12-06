@@ -41,20 +41,31 @@ STEP 1 - Check my machine and tell me what you found
 - Which of these agents I have: Claude Code (`~/.claude`), omp (`~/.omp`), agy (`~/.gemini`
   or the `agy` command).
 - Whether these already exist: `~/.agents/rules/RULES.md`, `~/.claude/CLAUDE.md`,
-  `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`, and any folders in `~/.claude/skills`.
+  `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`.
+- Which skills I already have, in every folder agents read skills from: `~/.claude/skills`,
+  `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`,
+  `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`. Also any Claude Code plugins
+  that bring their own skills (`claude plugin list`).
 Show me a short list of what you found.
 
 STEP 2 - Ask me before installing
 Ask me these, one at a time:
+0. If I already have skills, rules or skill plugins from another setup: do I want to switch fully
+   to this setup (`--clean`), or keep them next to it? `--clean` moves every skill that is not
+   part of this setup, and my old `~/.agents/rules/RULES.md`, into `~/.agent-setup-backup/<date>/`
+   (nothing is deleted; I can move a file back), disables Claude Code plugins that ship their own
+   skills, and refreshes all skills to the upstream versions. Show me the list of what it would
+   move before I answer. Without `--clean` the installer keeps all of them, so my old skills keep
+   showing up next to the new ones.
 1. Which persona I want: `santai-id` (casual Gen Z Indonesian) or `plain-en` (plain English),
    or whether I want to write my own.
 2. If I already have a CLAUDE.md, AGENTS.md or GEMINI.md: tell me the installer backs each one up
    as `<file>.bak-<date>` and replaces it with the generated rulebook. Ask if that is OK. If I
    want to keep my own rules, offer to merge them into `~/.agents/rules/RULES.md` after the install.
    If I say no, do not run the installer; ask me how I want to continue.
-3. If I already have skills with the same names as in `skills.tsv`: the installer keeps mine.
-   Ask if I want to keep them (default) or replace them with the upstream versions
-   (`--update-skills`).
+3. Skip this if I chose `--clean`. If I already have skills with the same names as in
+   `skills.tsv`: the installer keeps mine. Ask if I want to keep them (default) or replace them
+   with the upstream versions (`--update-skills`).
 4. Whether I want the guards (`--guards`). Explain in plain words: a Claude Code hook that blocks a
    commit or push until the agent ran its verification skill, and blocks skipping git hooks,
    force-push and global macOS `defaults write`; plus global git hooks (git `core.hooksPath`) that
@@ -66,8 +77,8 @@ STEP 3 - Install
 - Clone the repo into a folder I agree on (suggest `~/agent-setup`):
   `git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup`
 - Read `install.sh` before running it, and tell me in 3 lines what it will do.
-- Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--update-skills` and
-  `--guards` only if I asked for them). If I chose the guards and `gitleaks` is missing, offer to
+- Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--clean`, `--update-skills`
+  and `--guards` only if I asked for them). If I chose the guards and `gitleaks` is missing, offer to
   install it (`brew install gitleaks` on macOS). It downloads 28 skills from GitHub and can take a few minutes.
 - If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
 - The `subagents` skill works with any agent. Only its omp part (`omp-spawn`) needs omp and the
@@ -82,6 +93,10 @@ STEP 4 - Check that it worked
 - Check that every folder in `~/.claude/skills` has a `SKILL.md`.
 - If omp or agy is installed, check that `~/.omp/agent/skills` and `~/.gemini/config/skills`
   contain links to `~/.claude/skills`.
+- If I chose `--clean`: check that `~/.claude/skills` holds only the skills of this setup (the
+  `skills/` folder and `skills.tsv` of the repo, plus `owner-profile` and Claude.ai's `synced`),
+  that the other skill folders from step 1 are empty (dot folders such as Codex's `.system`
+  stay), and that no skill plugin is still enabled (`claude plugin list`).
 - If I chose the guards: `echo '{"tool_name":"Bash","tool_input":{"command":"git commit --no-verify"}}'
   | python3 ~/.claude/hooks/guard.py` must print a `deny` decision, and
   `git config --global core.hooksPath` must print `~/.config/git/hooks` (as a full path).
@@ -93,7 +108,8 @@ STEP 5 - Fill in my owner profile
   leave that TODO in place.
 
 STEP 6 - Report
-Tell me: what was installed, what was backed up (with paths), what you skipped, anything that
+Tell me: what was installed, what was backed up or moved (with paths, including
+`~/.agent-setup-backup/<date>/`), which plugins were disabled, what you skipped, anything that
 failed, and that I should restart my agent so it loads the new rules and skills.
 ````
 
@@ -165,11 +181,14 @@ cd ~/agent-setup
 ./install.sh                      # asks which persona
 ./install.sh --persona santai-id  # or choose directly
 ./install.sh --guards             # optional: Claude Code guard + global git hooks
+./install.sh --clean              # switch fully: move old skills and rules out of the way
 ```
 
 Then open your agent and say **"set up my owner profile"**. Needs `bash`, `git` and `python3`.
 
 The installer is safe to run again: it keeps an existing `RULES.md`, owner profile and skills, and backs up any `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` that `sync-rules` did not write. Add `--update-skills` to refresh the upstream skills.
+
+Coming from another setup (other skill packs, superpowers, your own rules) and want only this one? Use `--clean`. It moves every skill that is not part of this setup out of all the folders Claude Code, omp and agy read skills from (`~/.claude/skills`, `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`), plus your old `RULES.md`, into `~/.agent-setup-backup/<date>/`. It also disables Claude Code plugins that ship their own skills (omp loads those too; `claude plugin enable <id>` undoes it) and refreshes every skill to the upstream version. Your `owner-profile`, Claude.ai's `synced` folder and dot folders such as Codex's `.system` stay. Nothing is deleted: to bring a file back, move it to the same path under your home folder. Skills inside a project (`<repo>/.claude/skills`) are not touched.
 
 ## Daily use
 
@@ -219,7 +238,7 @@ The skills are downloaded from these repositories at install time and keep their
 
 The browser check in `app-completeness` drives `playwright-cli`, which uses Google Chrome by default. Without Chrome, run `playwright-cli install-browser chromium` once and add `export PLAYWRIGHT_MCP_BROWSER=chromium` to your shell profile (`~/.zshenv` and `~/.bashrc`).
 
-TanStack Start and TanStack Router have no global skill here: their official skills ship inside the npm packages, matched to the installed version, and the rulebook tells agents to load them with [TanStack Intent](https://tanstack.com/intent) (`bunx @tanstack/intent@latest list`). `install.sh` does not delete a skill dropped from `skills.tsv`; remove its folder from `~/.claude/skills` and its links in omp and agy by hand.
+TanStack Start and TanStack Router have no global skill here: their official skills ship inside the npm packages, matched to the installed version, and the rulebook tells agents to load them with [TanStack Intent](https://tanstack.com/intent) (`bunx @tanstack/intent@latest list`). Plain `install.sh` does not remove a skill dropped from `skills.tsv`: remove its folder from `~/.claude/skills` and its links in omp and agy by hand, or run `install.sh --clean`, which moves it to the backup folder (and also replaces your `RULES.md`).
 
 ## License
 
