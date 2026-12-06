@@ -8,7 +8,7 @@ What you get:
 |---|---|---|
 | Master rulebook (`rules/RULES.md`) | `~/.agents/rules/RULES.md` | How agents work: understand → look → plan → act → verify → report → remember, research before answering when unsure and before building a feature, honest reporting, safety, git, shipping (and finding where a project deploys before the first deploy). |
 | Persona (`personas/`) | merged into the rulebook | How agents talk to you. `santai-id` = casual Gen Z Indonesian, `plain-en` = plain, friendly English. Add your own. |
-| `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md` and `~/.commandcode/AGENTS.md` from the master, adjusted per agent (only for the agents you have). |
+| `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md` and `~/.commandcode/AGENTS.md` from the master, adjusted per agent (only for the agents you have). Any other agent: add `<name> <path of its rules file>` to `~/.agents/rules/targets`. |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
 | Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.omp/agent/extensions/skill-guard.ts`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, a reminder to load `app-completeness` before editing UI files, and Claude attribution off. omp: no frontend edit before `impeccable`, `tdd` or `hyperframes` is read, no `git commit`/`push` before `verification-before-completion`, a one-time reminder for `app-completeness` on UI files and one for the Skills table on the first code edit. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
@@ -18,10 +18,12 @@ What you get:
 
 ## Quick start: let your AI agent do it
 
-Open your agent (Claude Code, omp, agy, Codex, Cursor, or anything that can run shell commands) and paste this prompt:
+Open the coding agent you use (any agent that can run shell commands: Claude Code, omp, agy, Command Code, Codex, OpenCode, Gemini CLI, Cursor, ...) and paste this prompt. It works out which agents you have and sets up the ones you use.
 
 ````text
 You are going to install "agent-setup" on my computer: https://github.com/BadryansahBangsawan/agent-setup
+It gives every coding agent I use one shared rulebook and one shared skill set. Do not assume
+which agents I use: find out, and set up only the ones I choose.
 
 Follow these steps in order. Do not skip a step, and do not guess.
 
@@ -30,94 +32,116 @@ RULES FOR YOU
 - If you are not sure about anything (a path, a tool, an option, whether something already exists,
   what I would prefer), STOP and ask me one short question. Offer choices when you can.
   Asking is always better than guessing.
-- Before you overwrite or delete any file that already exists, show me what it is and ask me.
+- Never delete anything. Before you replace or move a file that already exists, show me what it is
+  and ask me; move old files into ~/.agent-setup-backup/<date>/ (keeping their path under my home).
 - Never print secrets, API keys or tokens.
 - If a command fails, show me the error and ask me what to do. Do not invent a workaround.
+
+HOW THE SETUP WORKS (read this first)
+- Skills: ONE shared folder, `~/.claude/skills`, even if I do not use Claude Code (it is only the
+  folder name). Every agent sees that folder through a link, so a skill exists once.
+- Rules: ONE master file, `~/.agents/rules/RULES.md`. `sync-rules` writes each agent's own global
+  rules file from it. Never edit the generated files; edit the master and run `sync-rules`.
+- install.sh wires these agents by itself when they are installed: Claude Code (`~/.claude`),
+  omp (`~/.omp`), agy (`~/.gemini`), Command Code (`~/.commandcode`). Any other agent is wired
+  by you in step 4.
 
 STEP 1 - Check my machine and tell me what you found
 - My operating system. install.sh needs bash, git and python3. On Windows this means WSL or
   Git Bash; if I have neither, stop and ask me.
-- Whether git and python3 are installed (run `git --version` and `python3 --version`).
-- Which of these agents I have: Claude Code (`~/.claude`), omp (`~/.omp`), agy (`~/.gemini`
-  or the `agy` command), Command Code (`~/.commandcode` or the `commandcode` command).
-  `~/.claude/skills` is the shared skill folder for all of them, even without Claude Code.
-- Whether these already exist: `~/.agents/rules/RULES.md`, `~/.claude/CLAUDE.md`,
-  `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`.
-- Which skills I already have, in every folder agents read skills from: `~/.claude/skills`,
-  `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`,
-  `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`, `~/.omp/agent/managed-skills`.
-  Also any Claude Code plugins
-  that bring their own skills (`claude plugin list`).
-Show me a short list of what you found.
+- Whether git and python3 are installed (`git --version`, `python3 --version`).
+- Which coding agents are installed. Check at least: Claude Code (`claude`, ~/.claude),
+  omp (`omp`, ~/.omp), agy (`agy`, ~/.gemini/antigravity-cli), Command Code (`commandcode`,
+  ~/.commandcode), Codex (`codex`, ~/.codex), OpenCode (`opencode`, ~/.config/opencode),
+  Gemini CLI (`gemini`), Cursor (~/.cursor), and any other agent I name.
+- For each agent found: its global rules file (if it exists) and the skills it already has.
+  Look in every folder agents read skills from: ~/.claude/skills, ~/.omp/agent/skills,
+  ~/.omp/agent/managed-skills, ~/.gemini/config/skills, ~/.gemini/skills, ~/.agents/skills,
+  ~/.agent/skills, ~/.codex/skills, ~/.config/opencode/skills, ~/.commandcode/skills, and the
+  skills folder of any other agent found. Also list plugins that bring their own skills (Claude
+  Code: `claude plugin list`, or ~/.claude/plugins/installed_plugins.json if Claude Code is gone;
+  agy: ~/.gemini/config/plugins/*/skills; omp: ~/.omp/plugins).
+Show me a short table: agent, installed or not, its rules file, how many skills it has.
 
 STEP 2 - Ask me before installing
 Ask me these, one at a time:
-0. If I already have skills, rules or skill plugins from another setup: do I want to switch fully
-   to this setup (`--clean`), or keep them next to it? `--clean` moves every skill that is not
-   part of this setup, and my old `~/.agents/rules/RULES.md`, into `~/.agent-setup-backup/<date>/`
-   (nothing is deleted; I can move a file back), disables Claude Code plugins that ship their own
-   skills, and refreshes all skills to the upstream versions. Show me the list of what it would
-   move before I answer. Without `--clean` the installer keeps all of them, so my old skills keep
-   showing up next to the new ones.
-1. Which persona I want: `santai-id` (casual Gen Z Indonesian) or `plain-en` (plain English),
-   or whether I want to write my own.
-2. If I already have a CLAUDE.md, AGENTS.md or GEMINI.md: tell me the installer backs each one up
-   as `<file>.bak-<date>` and replaces it with the generated rulebook. Ask if that is OK. If I
-   want to keep my own rules, offer to merge them into `~/.agents/rules/RULES.md` after the install.
-   If I say no, do not run the installer; ask me how I want to continue.
-3. Skip this if I chose `--clean`. If I already have skills with the same names as in
-   `skills.tsv`: the installer keeps mine. Ask if I want to keep them (default) or replace them
-   with the upstream versions (`--update-skills`).
-4. Whether I want the guards (`--guards`). Explain in plain words: a Claude Code hook that blocks a
-   commit or push until the agent ran its verification skill, and blocks skipping git hooks,
-   force-push and global macOS `defaults write`; an omp extension (if I use omp) that blocks
-   frontend edits and commits until the agent read the required skill; plus global git hooks (git `core.hooksPath`) that
-   scan every commit for secrets with gitleaks and reject AI attribution lines. They apply to
-   every repository on this computer. If `core.hooksPath` is already set, the installer leaves it
-   alone and skips the git part. Default: no, unless I say yes.
+1. Which of the agents you found I actually use. Set up only those.
+2. If I already have skills, rules or skill plugins: switch fully to this setup (`--clean`), or keep
+   them next to it? `--clean` moves every skill that is not part of this setup, and my old
+   `~/.agents/rules/RULES.md`, into `~/.agent-setup-backup/<date>/`, turns off Claude Code plugins
+   that ship skills, and refreshes all skills. It empties the other agents' skill folders listed in
+   step 1 (folders that are links are left alone), so any agent you wire in step 4 gets its skills
+   back through the shared folder. Show me what it would move before I answer. Without `--clean`
+   my old skills keep showing up next to the new ones.
+3. Which persona: `santai-id` (casual Gen Z Indonesian) or `plain-en` (plain English), or my own.
+4. If an agent I use already has a global rules file: it is backed up as `<file>.bak-<date>` and
+   replaced by the generated rulebook. Is that OK? If I want to keep my own rules, offer to merge
+   them into `~/.agents/rules/RULES.md` after the install.
+5. Skip this if I chose `--clean`: if I already have skills with the same names as in
+   `skills.tsv`, keep mine (default) or replace them with the upstream versions (`--update-skills`)?
+6. The guards (`--guards`), explained in plain words: global git hooks (git `core.hooksPath`) for
+   every repository on this computer, which scan each commit for secrets with gitleaks and reject
+   AI attribution lines; plus, only for the agents I use, a Claude Code hook (no commit or push
+   before the verification skill, no skipping git hooks, no force-push, no global macOS
+   `defaults write`) and an omp extension (no frontend edit or commit before the required skill).
+   If `core.hooksPath` is already set, the git part is skipped. Default: no, unless I say yes.
 
 STEP 3 - Install
 - Clone the repo into a folder I agree on (suggest `~/agent-setup`):
   `git clone https://github.com/BadryansahBangsawan/agent-setup.git ~/agent-setup`
 - Read `install.sh` before running it, and tell me in 3 lines what it will do.
 - Run: `cd ~/agent-setup && ./install.sh --persona <my choice>` (add `--clean`, `--update-skills`
-  and `--guards` only if I asked for them). If I chose the guards and `gitleaks` is missing, offer to
-  install it (`brew install gitleaks` on macOS). It downloads 28 skills from GitHub and can take a few minutes.
+  and `--guards` only if I asked for them). It downloads 28 skills from GitHub and can take a few
+  minutes. If I chose the guards and `gitleaks` is missing, offer to install it
+  (`brew install gitleaks` on macOS).
 - If `~/.local/bin` is not on my PATH, tell me and offer to add it to my shell profile.
-- The `subagents` skill works with any agent. Only its omp part (`omp-spawn`) needs omp and the
-  Herdr terminal app, plus omp presets named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in
-  `~/.omp/agent/config.yml`. If I use omp and Herdr: check whether those presets exist; if not, ask
-  me which models I want for each and help me add them. Do not pick models for me. If I do not use
-  omp, skip this.
+- If I use omp with the Herdr terminal app: the `subagents` skill's `omp-spawn` needs omp presets
+  named POWER-1, POWER-2 and SUPER-1 under `modelPresets` in `~/.omp/agent/config.yml`. If they are
+  missing, ask me which models I want and help me add them. Do not pick models for me.
 
-STEP 4 - Check that it worked
-- Run `sync-rules --check` (or `~/.local/bin/sync-rules --check`). Every line must say `ok`
-  or `skipped`, and the exit code must be 0.
-- Check that every folder in `~/.claude/skills` has a `SKILL.md`.
-- If omp or agy is installed, check that `~/.omp/agent/skills` and `~/.gemini/config/skills`
-  contain links to `~/.claude/skills`.
-- If Command Code is installed, check that `~/.commandcode/skills` is itself one link to
-  `~/.claude/skills` (Command Code skips skill folders that are links, so per-skill links would
-  hide every skill from it).
-- If I chose `--clean`: check that `~/.claude/skills` holds only the skills of this setup (the
-  `skills/` folder and `skills.tsv` of the repo, plus `owner-profile` and Claude.ai's `synced`),
-  that the other skill folders from step 1 are empty (dot folders such as Codex's `.system`
-  stay), and that no skill plugin is still enabled (`claude plugin list`).
-- If I chose the guards: `echo '{"tool_name":"Bash","tool_input":{"command":"git commit --no-verify"}}'
-  | python3 ~/.claude/hooks/guard.py` must print a `deny` decision, and
-  `git config --global core.hooksPath` must print `~/.config/git/hooks` (as a full path).
-  If I use omp, `~/.omp/agent/extensions/skill-guard.ts` must exist.
+STEP 4 - Wire every other agent I use (one that install.sh does not handle)
+For each one:
+a. Find in its official documentation where it reads (1) global, user-level instructions and
+   (2) user-level skills (folders with a SKILL.md). Show me the doc links. If you cannot find
+   them, ask me; do not guess paths.
+b. Rules: add a line `<name> <path of its global rules file>` to `~/.agents/rules/targets`
+   (example: `codex ~/.codex/AGENTS.md`), then run `sync-rules`. It backs up a file it did not write.
+c. Skills: if the agent reads a skills folder, make it show `~/.claude/skills`. Move what is in
+   that folder now to the backup first (ask me unless I chose `--clean`). Prefer replacing the
+   whole folder with ONE link to `~/.claude/skills`: some agents skip skill folders that are
+   links, so a folder of per-skill links can hide every skill. If it already reads a folder that
+   another agent here shares (such as ~/.agents/skills), linking that one folder is enough.
+   If the agent has no skills support, tell me: it gets the rules only.
+d. Prove it: use the agent's own skill list (a command like /skills, or a non-interactive run) to
+   confirm it lists the setup's skills. If you cannot check, say so plainly.
+
+STEP 5 - Check that it worked
+- `sync-rules --check` (or `~/.local/bin/sync-rules --check`): every line `ok` or `skipped`,
+  exit code 0, and there is a line for every agent I use.
+- Every folder in `~/.claude/skills` has a `SKILL.md`.
+- For every agent I use, its skills folder shows the setup's skills: omp and agy hold per-skill
+  links to `~/.claude/skills` (`~/.omp/agent/skills`, `~/.gemini/config/skills`); Command Code's
+  `~/.commandcode/skills` is ONE link to `~/.claude/skills`; agents from step 4 as you set them up.
+- If I chose `--clean`: `~/.claude/skills` holds only this setup's skills (the repo's `skills/`
+  folder and `skills.tsv`, plus `owner-profile`, and Claude.ai's `synced` if I use Claude Code),
+  the other skill folders from step 1 are empty or links to the shared folder (dot folders such as
+  Codex's `.system` may stay), and no plugin that ships skills is still on.
+- If I chose the guards: `git config --global core.hooksPath` prints the full path of
+  `~/.config/git/hooks`; with Claude Code,
+  `echo '{"tool_name":"Bash","tool_input":{"command":"git commit --no-verify"}}' | python3 ~/.claude/hooks/guard.py`
+  prints a `deny` decision; with omp, `~/.omp/agent/extensions/skill-guard.ts` exists.
 Show me the results. If anything failed, show the exact output and ask me what to do.
 
-STEP 5 - Fill in my owner profile
+STEP 6 - Fill in my owner profile
 - Open `~/.claude/skills/owner-profile/SKILL.md` and follow its section 0: interview me one
   question at a time and fill in the profile. Do not invent answers; if I skip a question,
   leave that TODO in place.
 
-STEP 6 - Report
-Tell me: what was installed, what was backed up or moved (with paths, including
-`~/.agent-setup-backup/<date>/`), which plugins were disabled, what you skipped, anything that
-failed, and that I should restart my agent so it loads the new rules and skills.
+STEP 7 - Report
+Tell me: which agents are set up and how, what was installed, what was backed up or moved (with
+paths, including `~/.agent-setup-backup/<date>/`), which plugins were turned off, what you
+skipped, anything that failed, and that I must restart every agent I use so it loads the new
+rules and skills.
 ````
 
 ## Update: get the newest version
@@ -174,6 +198,11 @@ STEP 5 - Check
 - If omp or agy is installed, the folders in `~/.omp/agent/skills` and
   `~/.gemini/config/skills` are links to `~/.claude/skills`; add any that are missing.
 - If Command Code is installed, `~/.commandcode/skills` is one link to `~/.claude/skills`.
+- Agents I wired by hand (listed in `~/.agents/rules/targets`): `sync-rules --check` has an `ok`
+  line for each, and each one's skills folder still shows `~/.claude/skills`.
+- If I started using a new agent since the install, offer to wire it as step 4 of the install
+  prompt says (official docs for its rules and skills paths, a line in
+  `~/.agents/rules/targets`, its skills folder as one link to `~/.claude/skills`).
 Show me the results.
 
 STEP 6 - Report
@@ -201,7 +230,7 @@ Coming from another setup (other skill packs, superpowers, your own rules) and w
 ## Daily use
 
 - **Change a rule:** edit `~/.agents/rules/RULES.md`, then run `sync-rules`. Never edit the generated `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`; they are overwritten.
-- **Per-agent wording:** in the master, `{{key}}` is replaced per agent (see the table in `bin/sync-rules`), and `[[omp]]...[[/omp]]` keeps text only for the listed agents (`claude`, `omp`, `agy`, `commandcode`).
+- **Per-agent wording:** in the master, `{{key}}` is replaced per agent (see the table in `bin/sync-rules`), and `[[omp]]...[[/omp]]` keeps text only for the listed agents (`claude`, `omp`, `agy`, `commandcode`; agents from `~/.agents/rules/targets` get neutral wording).
 - **Check for drift:** `sync-rules --check` exits 1 if a generated file was edited by hand.
 - **Profile:** when you correct an agent, it writes the lesson into `owner-profile` so every agent learns it.
 
