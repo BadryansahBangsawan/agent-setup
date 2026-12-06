@@ -114,7 +114,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | Naming things in a project's domain, or writing a `GLOSSARY.md` | `domain-modeling` |
 | The user asks to stress-test or "grill" a plan or decision | `grilling` |
 | Turning an agreed discussion into a written spec | `to-spec` |
-| Recording an architecture decision, documenting a public API change, or checking whether docs drifted from the code | `documentation-and-adrs` |
+| Updating the docs after a medium or large task (Workflow step 5), recording an architecture decision, documenting a public API change, or checking whether docs drifted from the code | `documentation-and-adrs` |
 | A security question, a security review, or a hunt for vulnerabilities | `security-audit` |
 | Choosing or building on Cloudflare (Workers, D1, R2, KV, Queues, AI), or a Cloudflare error page | `cloudflare` |
 | A slow website, Core Web Vitals, or a Lighthouse score | `web-perf` |
