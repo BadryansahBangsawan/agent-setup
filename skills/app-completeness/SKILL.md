@@ -48,7 +48,7 @@ Rules for the checklist:
 
 ## Step 3. Before you say done: use it like a user
 
-**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Do this minimum pass on every page you changed:
+**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). Run `playwright-cli` from a temporary folder (`cd "$(mktemp -d)"`), never from the repo: it writes its snapshots to `.playwright-cli/` in the current folder. Close the browser (`playwright-cli close-all`) and delete that folder when done. If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Do this minimum pass on every page you changed:
 
 1. Open the page at 1440×900, then `resize 390 844`. Check nothing is cut off or overlapping, and that the sidebar becomes a drawer that opens and closes.
 2. Click every new control and confirm its result with `snapshot`. Submit each form three ways: valid input, invalid input (errors show and the input is kept), and a double click (exactly one request in `requests`).
@@ -56,6 +56,8 @@ Rules for the checklist:
 4. Keyboard: Tab through the page, press Enter on controls, and check Escape closes dialogs and the drawer. Focus must stay visible.
 5. Check `console` for errors and open an unknown URL to see the 404 page.
 6. If the app has dark mode, check it with `set-color-scheme dark`.
+
+This pass checks what the screen does. How it looks is `impeccable`'s check (`impeccable shot <url> --out <temp folder>`); do both against the same running app.
 
 Save screenshots in a temporary folder, never in the repo, and delete them when done. If your model cannot read images, check with `snapshot`, `find` and `eval` instead of screenshots.
 
@@ -67,7 +69,7 @@ Fix what fails, then run the pass again.
 
 ## Step 4. Report
 
-Add one block to your final report:
+Put this under "How you verified it" in the rulebook's report shape:
 
 ```
 Completeness
