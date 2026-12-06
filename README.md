@@ -1,6 +1,6 @@
 # agent-setup
 
-One rulebook, one owner profile and one shared skill set for **Claude Code**, **omp** and **agy** (Antigravity CLI), so every agent you use works the same way, talks to you the way you like, and learns from your corrections.
+One rulebook, one owner profile and one shared skill set for **Claude Code**, **omp**, **agy** (Antigravity CLI) and **Command Code**, so every agent you use works the same way, talks to you the way you like, and learns from your corrections.
 
 What you get:
 
@@ -8,13 +8,13 @@ What you get:
 |---|---|---|
 | Master rulebook (`rules/RULES.md`) | `~/.agents/rules/RULES.md` | How agents work: understand → look → plan → act → verify → report → remember, research before answering when unsure and before building a feature, honest reporting, safety, git, shipping (and finding where a project deploys before the first deploy). |
 | Persona (`personas/`) | merged into the rulebook | How agents talk to you. `santai-id` = casual Gen Z Indonesian, `plain-en` = plain, friendly English. Add your own. |
-| `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md` and `~/.gemini/GEMINI.md` from the master, adjusted per agent. |
+| `sync-rules` (`bin/`) | `~/.local/bin/sync-rules` | Generates `~/.claude/CLAUDE.md`, `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md` and `~/.commandcode/AGENTS.md` from the master, adjusted per agent (only for the agents you have). |
 | `subagents` skill + `omp-spawn` (`bin/`) | `~/.claude/skills/subagents`, `~/.local/bin/omp-spawn` | When to delegate, to which agent (built-in subagents, omp, agy, Codex, ...; the agent asks you when you did not say) and how many. `omp-spawn` opens omp workers in a tidy Herdr layout and reports when each finishes. |
 | `production-patterns` skill (`skills/`) | `~/.claude/skills/production-patterns` | Makes agents apply the production patterns a feature needs (idempotency, locking, ledgers, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, zero-downtime deploys) and keep out the heavy ones it does not (CQRS, event sourcing, sharding, microservices). |
 | Guards, optional (`hooks/`, `--guards`) | `~/.claude/hooks/guard.py` + `~/.claude/settings.json`, `~/.omp/agent/extensions/skill-guard.ts`, `~/.config/git/hooks` | Turns a few rules into hard checks. Claude Code: no `git commit`/`push` before the `verification-before-completion` skill ran, no `--no-verify`, no force-push, no `defaults write -g`, no `npx skills add -y`, a reminder to load `app-completeness` before editing UI files, and Claude attribution off. omp: no frontend edit before `impeccable`, `tdd` or `hyperframes` is read, no `git commit`/`push` before `verification-before-completion`, a one-time reminder for `app-completeness` on UI files and one for the Skills table on the first code edit. Git, for every agent: a [gitleaks](https://github.com/gitleaks/gitleaks) secret scan before each commit and no AI attribution in commit messages, while each repository's own hooks still run. |
 | `app-completeness` skill (`skills/`) | `~/.claude/skills/app-completeness` | Makes agents finish what they build: a catalogue of the standard behaviours users expect per building block (sidebar toggle and mobile drawer, loading/empty/error states, form errors and double-submit guard, dialog focus, confirm or undo for deletes, 404 pages, titles and meta, phone layout) and a required click-through with `playwright-cli` at desktop and phone size before UI work is called done. |
 | Owner profile (`skills/owner-profile/`) | `~/.claude/skills/owner-profile` | A template about **you**. On first use the agent interviews you and fills it in, then keeps adding lessons when you correct it. |
-| 28 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp and agy | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
+| 28 more skills (`skills.tsv`) | `~/.claude/skills`, linked into omp, agy and Command Code | Fetched from their original authors (MIT / Apache-2.0), not copied into this repo. |
 
 ## Quick start: let your AI agent do it
 
@@ -39,7 +39,8 @@ STEP 1 - Check my machine and tell me what you found
   Git Bash; if I have neither, stop and ask me.
 - Whether git and python3 are installed (run `git --version` and `python3 --version`).
 - Which of these agents I have: Claude Code (`~/.claude`), omp (`~/.omp`), agy (`~/.gemini`
-  or the `agy` command).
+  or the `agy` command), Command Code (`~/.commandcode` or the `commandcode` command).
+  `~/.claude/skills` is the shared skill folder for all of them, even without Claude Code.
 - Whether these already exist: `~/.agents/rules/RULES.md`, `~/.claude/CLAUDE.md`,
   `~/.omp/agent/AGENTS.md`, `~/.gemini/GEMINI.md`.
 - Which skills I already have, in every folder agents read skills from: `~/.claude/skills`,
@@ -95,6 +96,9 @@ STEP 4 - Check that it worked
 - Check that every folder in `~/.claude/skills` has a `SKILL.md`.
 - If omp or agy is installed, check that `~/.omp/agent/skills` and `~/.gemini/config/skills`
   contain links to `~/.claude/skills`.
+- If Command Code is installed, check that `~/.commandcode/skills` is itself one link to
+  `~/.claude/skills` (Command Code skips skill folders that are links, so per-skill links would
+  hide every skill from it).
 - If I chose `--clean`: check that `~/.claude/skills` holds only the skills of this setup (the
   `skills/` folder and `skills.tsv` of the repo, plus `owner-profile` and Claude.ai's `synced`),
   that the other skill folders from step 1 are empty (dot folders such as Codex's `.system`
@@ -169,6 +173,7 @@ STEP 5 - Check
 - Every folder in `~/.claude/skills` has a `SKILL.md`.
 - If omp or agy is installed, the folders in `~/.omp/agent/skills` and
   `~/.gemini/config/skills` are links to `~/.claude/skills`; add any that are missing.
+- If Command Code is installed, `~/.commandcode/skills` is one link to `~/.claude/skills`.
 Show me the results.
 
 STEP 6 - Report
@@ -191,12 +196,12 @@ Then open your agent and say **"set up my owner profile"**. Needs `bash`, `git` 
 
 The installer is safe to run again: it keeps an existing `RULES.md`, owner profile and skills, and backs up any `CLAUDE.md` / `AGENTS.md` / `GEMINI.md` that `sync-rules` did not write. Add `--update-skills` to refresh the upstream skills.
 
-Coming from another setup (other skill packs, superpowers, your own rules) and want only this one? Use `--clean`. It moves every skill that is not part of this setup out of all the folders Claude Code, omp and agy read skills from (`~/.claude/skills`, `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`, omp's auto-learned `~/.omp/agent/managed-skills`), plus your old `RULES.md`, into `~/.agent-setup-backup/<date>/`. It also disables Claude Code plugins that ship their own skills (omp loads those too; `claude plugin enable <id>` undoes it) and refreshes every skill to the upstream version. Your `owner-profile`, Claude.ai's `synced` folder and dot folders such as Codex's `.system` stay. Nothing is deleted: to bring a file back, move it to the same path under your home folder. Skills inside a project (`<repo>/.claude/skills`) are not touched.
+Coming from another setup (other skill packs, superpowers, your own rules) and want only this one? Use `--clean`. It moves every skill that is not part of this setup out of all the folders Claude Code, omp and agy read skills from (`~/.claude/skills`, `~/.omp/agent/skills`, `~/.gemini/config/skills`, `~/.gemini/skills`, `~/.agents/skills`, `~/.agent/skills`, `~/.codex/skills`, `~/.config/opencode/skills`, omp's auto-learned `~/.omp/agent/managed-skills`, Command Code's `~/.commandcode/skills`), plus your old `RULES.md`, into `~/.agent-setup-backup/<date>/`. It also disables Claude Code plugins that ship their own skills (omp loads those too; `claude plugin enable <id>` undoes it; without Claude Code installed it sets them to `false` under `enabledPlugins` in `~/.claude/settings.json`, which omp honours) and refreshes every skill to the upstream version. Your `owner-profile`, Claude.ai's `synced` folder and dot folders such as Codex's `.system` stay. Nothing is deleted: to bring a file back, move it to the same path under your home folder. Skills inside a project (`<repo>/.claude/skills`) are not touched.
 
 ## Daily use
 
 - **Change a rule:** edit `~/.agents/rules/RULES.md`, then run `sync-rules`. Never edit the generated `CLAUDE.md` / `AGENTS.md` / `GEMINI.md`; they are overwritten.
-- **Per-agent wording:** in the master, `{{key}}` is replaced per agent (see the table in `bin/sync-rules`), and `[[omp]]...[[/omp]]` keeps text only for the listed agents (`claude`, `omp`, `agy`).
+- **Per-agent wording:** in the master, `{{key}}` is replaced per agent (see the table in `bin/sync-rules`), and `[[omp]]...[[/omp]]` keeps text only for the listed agents (`claude`, `omp`, `agy`, `commandcode`).
 - **Check for drift:** `sync-rules --check` exits 1 if a generated file was edited by hand.
 - **Profile:** when you correct an agent, it writes the lesson into `owner-profile` so every agent learns it.
 

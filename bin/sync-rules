@@ -5,7 +5,7 @@
   sync-rules --check  exit 1 if any rulebook differs from what the master would produce
 
 Master: ~/.agents/rules/RULES.md. In it, {{key}} is replaced per agent (table below) and
-[[a,b]]...[[/a,b]] keeps its text only for the listed agents (claude, omp, agy).
+[[a,b]]...[[/a,b]] keeps its text only for the listed agents (claude, omp, agy, commandcode).
 An agent counts as installed when the folder holding its rulebook exists.
 """
 import os, re, sys
@@ -43,6 +43,16 @@ AGENTS = {
         "notes": "short working notes",
         "retain": "to memory",
         "skills_where": "They are the same skills Claude and omp use: `~/.gemini/config/skills` links to `~/.claude/skills`.",
+        "skill_tool": "",
+    },
+    "commandcode": {
+        "path": f"{HOME}/.commandcode/AGENTS.md",
+        "ask_tool": "",
+        "recall": "Use facts saved in earlier sessions about this project or host.",
+        "todo": "a task list",
+        "notes": "short working notes",
+        "retain": "to memory",
+        "skills_where": "They are the same skills Claude, omp and agy use: `~/.commandcode/skills` links to `~/.claude/skills`.",
         "skill_tool": "",
     },
 }

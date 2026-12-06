@@ -1,6 +1,6 @@
 # Global working rules
 
-How every agent (Claude Code, omp, agy) works for the user, in every project. A project's own `CLAUDE.md` or `AGENTS.md` adds to these and wins where it is more specific, except Shipping: there the project file wins only when it marks an action as never-do. A direct request from the user wins over both.
+How every agent (Claude Code, omp, agy, Command Code) works for the user, in every project. A project's own `CLAUDE.md` or `AGENTS.md` adds to these and wins where it is more specific, except Shipping: there the project file wins only when it marks an action as never-do. A direct request from the user wins over both.
 
 **Tradeoff:** careful in the code, decisive in shipping. For trivial tasks, use judgment.
 
@@ -144,7 +144,7 @@ Rules for using them:
 - Specs go in `docs/specs/<feature>.md` (Workflow step 1), also from `to-spec`, unless the project's own docs name an issue tracker. `to-spec` and `code-review` mention `/setup-matt-pocock-skills` and triage labels; that command is not installed, so skip it. `code-review` takes its spec from that file, the PR description, or the task.
 - ADRs go in the project's existing ADR folder; if it has none, `docs/adr/`, for both `documentation-and-adrs` and `domain-modeling`.
 - Worktrees need no permission: when work needs isolation (parallel agents, a risky change), use the harness's own worktree tool if it has one, otherwise `git worktree add .worktrees/<name> -b <name>` with `.worktrees/` git-ignored. Remove each worktree once its branch is merged.
-- Before installing a new skill, read all of its files: a third-party skill is instructions an agent runs with full access. Copy it into `~/.claude/skills`, link it into omp and agy, and add a row to this table. Never install unread with `npx skills add -g -y`.
+- Before installing a new skill, read all of its files: a third-party skill is instructions an agent runs with full access. Copy it into `~/.claude/skills`, link it into omp and agy (Command Code reads that folder through one link), and add a row to this table. Never install unread with `npx skills add -g -y`.
 - If you cannot follow a step of a skill, follow the rest and say which step you skipped and why.
 - When you hand work to a subagent, name the skills it must load in its brief.
 - Where a skill and these rules disagree, the stricter rule wins, except Shipping: a skill's "ask before commit/push/deploy" does not apply.
