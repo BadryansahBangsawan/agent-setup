@@ -11,10 +11,15 @@ data. Or it can carry patterns it did not need: CQRS, event sourcing or microser
 app make every later change slow and buggy. This skill prevents both. Match each pattern to a
 concrete risk in the feature, then build it at the smallest scale that removes the risk.
 
+**Building or changing a feature**: steps 1 to 6 in order. **Reviewing** a diff, branch or
+existing feature: steps 1 and 2, then "Review mode" at the end.
+
 ## Step 1. Find the triggers
 
 Read the feature request and the code it touches. For every row whose trigger is present, the
-pattern is **required**. Do not wait for the user to name it; they usually will not.
+pattern is **required**. Do not wait for the user to name it; they usually will not. Several rows
+usually apply at once: a wallet top-up through a payment webhook hits money, retries, webhooks
+and an external API.
 
 | Trigger in the feature | Required pattern | Details |
 |---|---|---|
@@ -32,16 +37,20 @@ pattern is **required**. Do not wait for the user to name it; they usually will 
 | Users who may see or edit only some records (own records, own branch, by status) | Object-level authorization, deny by default, one policy module | `references/security.md` §2 |
 | National ID numbers, bank accounts, salaries, health data, tokens, API keys | Field-level encryption, keys outside the DB, no logging of the values | `references/security.md` §4 |
 | Internal endpoints, admin panels, service-to-service calls | Authenticate every request; nothing is trusted for being "internal" | `references/security.md` §1 |
-| Any change to an app people are using right now | Expand-then-contract migrations + gradual or blue-green rollout + a rollback path | `references/architecture.md` §3 |
-| Any production service | Structured logs with a request ID + error tracking | `references/observability.md` §1 |
+| A schema, stored data format or API contract change in an app people use right now | Expand-then-contract (old and new code both work during the switch) | `references/architecture.md` §3 |
+| Any deploy to an app people use right now | A rollback command you know before deploying; a gradual rollout for risky changes where the platform makes it cheap (Workers versions) | `references/architecture.md` §3 |
+| Any production service | Structured logs with a request ID in the code you touch; error tracking (if the project has none, propose it in one line; do not add a vendor unasked) | `references/observability.md` §1 |
 
-Several rows usually apply at once. A wallet top-up through a payment webhook hits money,
-retries, webhooks and an external API.
+**Prototype or demo.** When the user says the work is a prototype, demo or throwaway ("coba-coba",
+"buat demo"), or the app has no users and no real data yet, you may skip required patterns. Say
+in one line which ones you skip; the money, tenant isolation, authorization and encryption rows
+are never skipped once real data or real users are involved.
 
 ## Step 2. Keep out what the feature does not need
 
 These patterns are **off by default**. Use one only when its evidence condition is true, and
-write the evidence down in the plan. "It might grow" is not evidence.
+write the evidence down in the plan. "It might grow" is not evidence. A row in step 1 never
+switches one of these on by itself: the saga row there already requires several systems.
 
 | Pattern | Use only when |
 |---|---|
@@ -56,9 +65,22 @@ write the evidence down in the plan. "It might grow" is not evidence.
 | Formal SLI/SLO/error budget | The service has paying customers or an uptime promise. |
 | A dependency-injection container | Never by default in TypeScript or Go. Pass dependencies as parameters (`references/architecture.md` §2). |
 
-If you add one of these, say why in one line to the user, with the evidence.
+## Step 3. Tell the user the plan, then build
 
-## Step 3. Pick the implementation for this stack
+Before you write code, tell the user in a few lines which patterns you will apply and why (the
+risk each one removes), which tempting ones you leave out, and, for any off-by-default pattern you
+do add, its evidence. Then go on; this is information, not a question, unless a pattern changes
+what the user asked for (a new table they must migrate, a paid service).
+
+```
+Patterns
+- Applied: idempotency key on POST /purchase (double-tap and client retry), conditional
+  balance update in one D1 batch with a ledger row (no negative balance under concurrency),
+  webhook dedup by provider event ID + signature check.
+- Not needed: CQRS, event sourcing, sharding (one D1 database, low volume), saga (one database).
+```
+
+## Step 4. Build it with what the stack already has
 
 Read the repo first (`wrangler.toml`/`wrangler.jsonc`, ORM config, `package.json`, `go.mod`,
 deploy files) and use what the project already has. Each reference file gives the
@@ -75,38 +97,50 @@ implementation per stack. Quick map:
 | Gradual rollout | `wrangler versions upload` + `wrangler versions deploy` with percentages; `wrangler rollback` | Blue-green behind nginx or the load balancer, with a health check |
 | Logs and traces | Workers Logs (`observability.enabled`), traces and OpenTelemetry export | Structured logs (journald or files), OpenTelemetry SDK when needed |
 
-## Step 4. Prove each pattern with a test
+## Step 5. Prove each pattern with a test
 
-A pattern without a test that fails without it is decoration. For each required pattern, add a
-test that would fail if the pattern were missing:
+A pattern without a check that fails without it is decoration. For each pattern you applied, add
+the test below; it must fail when the pattern is removed. A pattern with no row here gets a test
+or script that shows the risk it removes is gone.
 
 | Pattern | Test that proves it |
 |---|---|
 | Idempotency | The same request with the same key, sent twice and also concurrently, causes one effect and both replies are equal. A reused key with a different body is rejected. |
 | Atomic update or lock | N concurrent requests for the last unit: exactly one succeeds; the balance or stock never goes negative. |
 | Ledger | Sum of the ledger equals the stored balance after the test; no code path updates or deletes ledger rows. |
+| Webhook or message dedup + signature | The same event delivered twice causes one effect; a wrong or missing signature is rejected (401) and changes nothing. |
 | Outbox | Make the sender fail: the DB change stays, the outbox row stays pending and is delivered on the next run, exactly once from the consumer's point of view. |
 | Timeout, retry, breaker | A stub that hangs or returns 500: the call ends within the timeout, retries stop at the cap, non-idempotent calls are not retried. |
 | Rate limit | Request N+1 in the window gets 429 with `Retry-After`. |
+| Cache | After a write, the next read returns the new value (the invalidation rule works); a cache key of tenant A is never served to tenant B. |
+| Backpressure, dead letter | With a limit of K, never more than K items run at once; an item that keeps failing lands in the dead-letter place after the retry cap and the rest continue. |
+| Saga | Make a middle step fail: the earlier steps' compensations run and the end state is consistent (no charge without an order). |
 | Tenant isolation, authorization | A user of tenant or branch A asking for B's record by ID gets 404 or 403, on list, read, update and delete. |
+| Internal endpoint auth | A request without credentials, or with another service's, gets 401 or 403. |
 | Field encryption | The stored column does not contain the plaintext; read returns the plaintext; logs and error messages do not contain it. |
-| Migration | The previous code version still works against the migrated schema. |
+| Migration (expand-contract) | The previous code version still works against the migrated schema. |
+| Logs | A failing request's log line carries its request ID, and no log line holds a secret or personal value from the test data. |
 
 Run them with the project's test runner. For Workers, use the Workers Vitest integration or
 `wrangler dev` with local D1 so D1 and Durable Object behaviour is real.
 
-## Step 5. Report the decision
+## Step 6. Report
 
-Before you build, tell the user in a few lines which patterns you will apply and why, and which
-tempting ones you leave out. Put the same list in the final report:
+Put the patterns list from step 3 in the final report, updated to what you actually built, with
+the test that proves each one.
 
-```
-Patterns
-- Applied: idempotency key on POST /purchase (double-tap and client retry), conditional
-  balance update in one D1 batch with a ledger row (no negative balance under concurrency),
-  webhook dedup by provider event ID + signature check.
-- Not needed: CQRS, event sourcing, sharding (one D1 database, low volume), saga (one database).
-```
+## Review mode
+
+For a review of code someone else wrote (or your own, before merging):
+
+1. Run step 1 on the diff or feature: list every trigger present, with `file:line`.
+2. For each trigger, check that the required pattern exists and that a test from step 5 proves
+   it. Run step 2 on what is there.
+3. Report three lists, each item with `file:line` and the concrete failure it allows ("two
+   taps on Bayar charge twice: no idempotency key at `api/pay.ts:40`"):
+   - **Missing pattern**: a trigger without its pattern.
+   - **Missing proof**: a pattern without a test that fails when it is removed.
+   - **Unneeded weight**: an off-by-default pattern without its evidence.
 
 ## Related skills
 
