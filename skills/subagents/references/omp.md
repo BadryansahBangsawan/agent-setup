@@ -1,147 +1,185 @@
-# omp subagents with omp-spawn (Herdr)
+# Subagents in Herdr: omp-spawn and the `subagents` tab
 
-Read this when the agent you spawn is omp. It needs omp, the Herdr app, and `omp-spawn` on the PATH.
+Read this in Herdr mode (`HC_TERMINAL_ID` is set). It needs the Herdr app, `hc` (herdr-core),
+`herdr-app`, and for omp sessions `omp` and `omp-spawn` on the PATH.
 
 ## 1. Presets
 
 Presets live under `modelPresets` in `~/.omp/agent/config.yml`. Which preset to use is the
-user's choice: if they did not name one, ask them (`SKILL.md`, step 3). A common setup is
-`POWER-1` and `POWER-2` for everyday work and `SUPER-1` for heavier work, but the names are
-whatever the user defined.
+user's choice (`SKILL.md` step 3). A common setup is `POWER-1` and `POWER-2` for everyday work
+and `SUPER-1` for heavier work, but the names are whatever the user defined.
 
-- `--presets "A B"` picks the presets `omp-spawn` alternates between (default: `POWER-1 POWER-2`).
-  Each new session takes the one with fewer live omp sessions on this machine.
-- `--super` makes the first session `SUPER-1` and starts it with the advisor on (`--advisor`).
-- A name that is not under `modelPresets` stops `omp-spawn` before any pane opens:
-  `preset X not found under modelPresets`. List the presets and ask the user again.
-- **At most one SUPER per project**: in one project (one `--cwd` folder) never run more than one
-  session whose preset starts with `SUPER`. `omp-spawn` gives the extra ones the other presets.
-- Never run `/modelpreset switch` inside a subagent: it changes every omp session at once.
+- `omp-spawn` writes each preset it uses to `~/.omp/presets/<preset in lower case>.yml` (for
+  example `power-1.yml`) and starts the session with `omp --config <that file>`. Never run
+  `/modelpreset switch` or `omp --preset` for a subagent in Herdr: in omp that switches every
+  session at once.
+- Each new session takes the preset from `--presets` that has fewer live omp sessions on this
+  machine; ties go to the first. From zero with two presets: 2 sessions = 1 + 1, 3 = 2 + 1,
+  4 = 2 + 2.
+- `--super` makes the first session `SUPER-1` with the advisor on, unless the project already
+  has a SUPER session live. **At most one SUPER per project** (one `--cwd` folder).
+- A preset name missing from `modelPresets` stops `omp-spawn` before any pane opens.
 - If the chosen presets cannot read images, tell the subagents never to open image files.
 
-## 2. Where the panes go (hard rule)
+## 2. The `subagents` tab
 
-- **1 to 4 sessions: in your own tab**, to the right of your pane. Always.
-- **More than 4: all of them in a new tab**, never in your tab. One
-  new tab holds up to 5; past that, more new tabs of 5.
-- **The count includes the subagents already beside you.** Spawning 2 and later 3 more is 5:
-  `omp-spawn` moves the first 2 into the new tab with the 3 new ones (they keep running, same
-  task). Up to 4 in all stay in your tab and are laid out again together.
-- `omp-spawn` does both on its own from the count. It is the only way to create omp subagent panes. Never build them by
-  hand: no `hc run … --label herdr.tab=…`, no `herdr-app do tab.new`, no shell pane where you
-  then type `omp`. Panes made that way land in whatever tab Herdr picks, with no preset, no pane
-  name and no watcher.
-- Pass `--new-tab` for 4 or fewer only when the user asks for a separate tab.
-- If `omp-spawn` stops with `cannot find the Herdr pane this was called from`, do not work
-  around it with `--new-tab`. Tell the user: you are not running inside a Herdr pane (or your
-  terminal id is stale after a resume), so the sessions cannot sit beside you.
+Every subagent of a project lives in one tab named `subagents` in your Herdr space, never beside
+you. Its panes stay open and are reused. Find it with `herdr-app ls`: the tab in your space
+whose name is `subagents` (or starts with `subagents `, see below). Each terminal there has a
+`terminal` address (`t1b`) and a `pane` id.
 
-Layout inside your tab: you keep the left half of your pane, the sessions share the right half,
-numbered in reading order:
-
-```
-1                2                3                4
-┌──────┬──────┐  ┌──────┬───┬───┐  ┌──────┬───┬───┐  ┌──────┬───┬───┐
-│      │      │  │      │   │   │  │      │   │ 2 │  │      │ 1 │ 2 │
-│ you  │  1   │  │ you  │ 1 │ 2 │  │ you  │ 1 ├───┤  │ you  ├───┼───┤
-│      │      │  │      │   │   │  │      │   │ 3 │  │      │ 3 │ 4 │
-└──────┴──────┘  └──────┴───┴───┘  └──────┴───┴───┘  └──────┴───┴───┘
-```
-
-A new tab uses the same grid on the whole tab; a fifth session splits the bottom-right cell. More
-than one new tab are named `<name> 1`, `<name> 2`, …
-Panes are titled `<name>-<n> · <preset>`. Other panes already in your tab (an agy pane, say)
-stay where they are; only your own pane is divided.
-
-Why halves only: Herdr splits a pane exactly in half whether or not its window is on screen,
-but moving a border only works while it draws the window. The old "you take a third" layout
-came out lopsided whenever the Herdr window was hidden, so `omp-spawn` no longer
-resizes anything.
-
-While laying out, `omp-spawn` shows your tab for about a second (splits made in a tab that is
-not shown land in the wrong place), then puts the window and keyboard back where they were,
-and for 6 seconds undoes any jump Herdr makes back to your tab. Later, Herdr may still show
-your tab on its own when a session finishes and needs attention; that is Herdr's normal
-behaviour for every agent, not a layout bug.
-
-## 3. Spawn
+**Create it** (only when your space has no such tab):
 
 ```sh
-omp-spawn <count> --presets "<preset> <preset>" [--super] --name <name> --cwd "<project>" [--task "<text>" | --brief <file>]
+omp-spawn <count> --new-tab --name subagents --presets "<a> <b>" [--super] --cwd "<project>" --brief <file>
 ```
 
-- `--name`: tab and pane name prefix. Say what the group does (`research`, `fix-login`).
-- `--cwd`: the project folder the sessions work in. Always pass it, as the project root: the
-  default is your shell's current folder, which is often not the project (your home, `/`, or
-  another repo). It must exist, or `omp-spawn` stops. Every session is started as
-  `sh -c 'cd "$0" && exec "$@"' <project> omp ...`, because Herdr's `pane.split` has no folder
-  argument and a split pane would otherwise start in the caller's folder.
+The sessions fill the new tab as a grid (1: whole tab, 2: halves, 3: one left and two right,
+4: 2x2, 5: 2x2 with the bottom-right cell split). More than 5 need more tabs: `omp-spawn` names
+them `subagents 1`, `subagents 2`, ..., the only case with more than one tab. It prints one line
+per session: address, pane name (`subagents-1`), preset, tab id. Keep the addresses.
+
+When the first subagent is agy (no omp session to start the tab with), open the tab with a shell
+in the project instead. Your space id is the `herdr.space` label in `hc get "$HC_TERMINAL_ID" --json`:
+
+```sh
+herdr-app do tab.new '{"name":"subagents","space":"<space id>","folder":"<project>","focus":false,"argv":["/bin/sh","-c","exec \"${SHELL:-/bin/zsh}\" -l"]}'
+```
+
+The reply holds the new `tab` and `terminal`. Ask the user to start agy there with
+`agy --model <gemini id>`, then label it, send the task and give it a watcher, as steps 3 to 5 of
+"Add a pane" below say.
+
+**Reuse an idle omp pane** (`hc ls` shows it idle or done):
+
+```sh
+hc keys <t> esc / n e w enter          # a fresh omp session in the same pane
+hc send <t> "Read <brief file> and do what it says."
+hc read <t> | tail -n 20               # check the message arrived; send again if not
+```
+
+The pane keeps its preset (`hc get <t> --json`, label `preset`). If the piece needs another
+preset, add a pane instead. `hc send` wraps text in `<hc>` tags, so `/new` must go as keys, as
+above, never as a message.
+
+**Reuse an agy pane**: send the task with `hc send <t> "<task, or: Read <brief file> and do what it says>"`
+and check it arrived with `hc read`.
+
+**Add a pane** when no free pane of the right kind is left. One split, then stop:
+
+1. In `herdr-app ls`, take the `pane` id of the last terminal of the `subagents` tab.
+   Direction: `right` if the tab has one pane, otherwise `down`.
+2. Split it. For an omp session (absolute paths; `command -v omp` gives omp's):
+
+   ```sh
+   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/sh","-c","cd \"$0\" && exec \"$@\"","<project>","<omp path>","--config","<home>/.omp/presets/<preset lower case>.yml"]}'
+   ```
+
+   For an agy pane, start a login shell in the project instead, then ask the user to start agy
+   there with the command `agy --model <gemini id>` (`SKILL.md` step 3); they sign in:
+
+   ```sh
+   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/sh","-c","cd \"$0\" && exec \"${SHELL:-/bin/zsh}\" -l","<project>"]}'
+   ```
+
+   The reply holds the new `pane` and `terminal`. The overlay file for an omp preset exists once
+   `omp-spawn` has used that preset; if it is missing, tell the user instead of improvising.
+3. Label and name it, so later steps find it:
+
+   ```sh
+   hc label <t> role=subagent preset=<PRESET or agy> "title=subagents-<n> · <PRESET or agy>"
+   herdr-app do pane.rename '{"pane":"<new pane id>","name":"subagents-<n> · <PRESET or agy>"}'
+   ```
+
+4. Send the task once the agent is up. omp: the pane shows omp idle with its footer box. agy:
+   the user says agy is running there. Read the pane's `status_ms` first, then send and check:
+
+   ```sh
+   hc get <t> --json                    # note "status_ms"
+   hc send <t> "Read <brief file> and do what it says."
+   hc read <t> | tail -n 20             # the message arrived; send again if not
+   ```
+
+5. Give it a watcher, so you hear when it stops (`omp-spawn` does this for its own sessions),
+   passing the `status_ms` from step 4:
+
+   ```sh
+   hc run --bg --no-parent --name omp-watch-<t> --cwd ~ /usr/bin/env PATH="$PATH" \
+     python3 "$(command -v omp-spawn)" --_watch "$HC_TERMINAL_ID" <t>=<status_ms>=subagents-<n>
+   ```
+
+   The watcher sees a pane stop only when Herdr knows its agent: `hc ls` shows an `agent` and a
+   `status` for it. A pane without a `status` (agy may be one): check it with `hc read` every few
+   minutes instead.
+
+A watcher keeps running while its panes live, so a reused pane needs no new one.
+
+**Never**, in this tab or anywhere: build a layout by hand beyond the one split above, move,
+resize or re-split panes the user can see, open a second `subagents` tab while one exists (only
+`omp-spawn` makes `subagents 1`, `subagents 2` for more than 5 sessions), put subagent panes
+beside you or in any other tab, or use `terminal.park` (it ends the omp session, exit 129). If
+the layout looks wrong, tell the user and leave it.
+
+## 3. omp-spawn options and where a session works
+
+- `--name`: tab and pane name prefix. In Herdr mode it is `subagents`.
+- `--cwd`: the project folder. Always pass it: the default is your shell's folder, which is often
+  not the project. It must exist. Every session starts as
+  `sh -c 'cd "$0" && exec "$@"' <project> omp ...`, because `pane.split` has no folder argument.
 - To check where a session works, read its `argv` in `hc get <address> --json`: the folder is the
-  4th entry. The `cwd` that `hc ls` and `hc get` show is the folder Herdr launched it from (often
-  `/`), not the project, so do not judge by it.
-- `--task`: the first message for every session. `--brief <file>`: every session is told to read
-  that file and do what it says. Leave both out to start idle sessions and send tasks later.
-- `--presets`: the presets the user chose (step 3 of `SKILL.md`). One name is fine: `--presets "POWER-1"`.
-- `--super`: the first session is SUPER-1 (one per project; the rest use `--presets`).
-- `--new-tab` (only on request for 4 or fewer; more than 4 always get a new tab), `--space <id>` for that tab's space, `--show` to switch to it.
-- `--no-watch`: no finish notes (you wait on them yourself).
-
-It prints one line per session: address (`t1a`), pane name (`research-1`), preset, tab id.
-Keep the addresses; every later command uses them.
-
-**How presets are shared out.** Each new session takes the preset from `--presets` that has
-fewer live omp sessions on this machine; ties go to the first. From zero with two presets:
-2 sessions = 1 + 1, 3 = 2 + 1, 4 = 2 + 2. With `--super` the first session is SUPER-1 unless the
-project already has one running. `omp-spawn` writes each preset to `~/.omp/presets/<preset>.yml`
-and starts the session with `omp --config <that file>`.
+  4th entry. The `cwd` that `hc ls` and `hc get` show is where Herdr launched it from (often
+  `/`), not the project.
+- `--task "<text>"`: the first message for every session. `--brief <file>`: every session is
+  told to read that file. Leave both out for idle sessions you send tasks to later.
+- `--new-tab`: always, when creating the `subagents` tab. Without it, `omp-spawn` puts up to 4
+  sessions beside you in your own tab; do not use that in Herdr mode.
+- `--space <id>` for another space, `--show` to switch the window to the new tab, `--no-watch`
+  for no finish notes (you wait with `hc wait <t>` yourself).
 
 ## 4. Finish notes, talking, reading
 
-`omp-spawn` starts a hidden watcher. Each time a subagent finishes a turn, blocks, errors or
-exits, it types one line into **your** terminal:
+The watcher types one line into **your** terminal each time a watched pane finishes a turn,
+blocks, errors or exits:
 
 ```
-[omp-spawn] research-2 (t1b) finished its turn. Read with: hc read <address> | tail -n 60
+[omp-spawn] subagents-2 (t1b) finished its turn. Read with: hc read <address> | tail -n 60
 ```
 
-That line comes from the watcher, not the user: treat it as a notification. On each one, read
-the result (its result file, else `hc read <t> | tail -n 60`); answer a blocked one with
-`hc send <t> "…"`; on an error read why, then resend or reassign. The watcher stops by itself
-once all its subagents have exited or your terminal is gone.
+That line is a notification from the watcher, not the user. On each one, read the result (its
+result file, else `hc read <t> | tail -n 60`). Answer a blocked one with `hc send <t> "…"`. On
+an error, read why, then resend or reassign. A watcher stops by itself once its panes have
+exited or your terminal is gone.
 
 ```sh
-hc send <t> "<text>"         # a follow-up, or a task later
-hc keys <t> esc / n e w enter   # fresh omp session in the same pane (hc send wraps text in <hc> tags, so "/new" sent that way is just a message)
-hc interrupt <t>             # stop its current turn
-hc keys <t> esc              # press keys
-hc ls                        # every terminal: working / idle / done / blocked
-hc wait <t> --timeout 1800   # returns when it stops working
-hc read <t> | tail -n 60     # its screen and history
+hc send <t> "<text>"            # a follow-up, or the next task
+hc keys <t> esc / n e w enter   # fresh omp session in the same pane
+hc interrupt <t>                # stop its current turn
+hc ls                           # every terminal: working / idle / done / blocked
+hc wait <t> --timeout 1800      # returns when it stops working
+hc read <t> | tail -n 60        # its screen and history
 ```
 
-A message sent while omp is still starting is lost. `--task` waits and confirms delivery; when
-you send by hand right after a spawn, check with `hc read <t>` that the text arrived.
+A message sent while omp is still starting is lost. `--task` and `--brief` wait and confirm
+delivery; after sending by hand, check with `hc read <t>` that the text arrived.
 
 ## 5. Clean up
 
-When the group's work is finished and read:
+Leave the `subagents` tab and its panes open after the work: the next task reuses them. Close a
+pane only when the user asks:
 
 ```sh
-herdr-app do pane.close '{"pane":"<pane id>"}'                 # one subagent (repeat for each)
-herdr-app do tab.close '{"id":"<tab id>","confirmed":true}'   # an overflow tab
+herdr-app do pane.close '{"pane":"<pane id>"}'
 ```
 
-`herdr-app ls` shows tab and pane ids. Never close your own tab to clean up subagents beside
-you: that ends you too. Leave sessions the user is still looking at, or that someone else
-started, alone. Do not keep idle groups around that nothing will use.
+Never close your own tab, a pane the user started (an agy pane), or one they are looking at.
+Remove merged worktrees, branches, briefs and logs as `SKILL.md` step 10 says.
 
-## When it fails
+## 6. When it fails
 
-- `cannot find the Herdr pane this was called from`: see section 2; do not fall back to a new
-  tab.
-- `herdr-app not found` or a window error: the Herdr app must be open on that machine.
-- `preset … not found`: the name is missing under `modelPresets` in `~/.omp/agent/config.yml`.
-- `task NOT confirmed`: the session did not show the message; `hc read <t>`, then `hc send` it
-  again.
-- No finish notes: look for a terminal named `omp-watch-<address>` in `hc ls` and
-  `hc read` it.
+| Message | Cause and fix |
+|---|---|
+| `cannot find the Herdr pane this was called from` | Only without `--new-tab`. Creating the `subagents` tab always passes `--new-tab`. |
+| `herdr-app not found`, or a window error | The Herdr app must be open on this machine. |
+| `preset … not found under modelPresets` | The name is not in `~/.omp/agent/config.yml`: list the presets and ask the user again. |
+| `task NOT confirmed` | The session did not show the message: `hc read <t>`, then `hc send` it again. |
+| No finish notes | Find the terminal `omp-watch-<address>` in `hc ls` and `hc read` it; start a watcher (§2 step 4) if there is none. |
