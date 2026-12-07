@@ -32,12 +32,12 @@ Agents build exactly what the request names and stop when it looks done. Users e
 - Table or list: a first-use empty state that differs from the "no results for this filter" state.
 - Login: show-password toggle, forgot password, logout, and a clear redirect when the session expires.
 
-**Only when the data calls for it:** search, filters, sort, pagination and bulk actions for lists that can grow past one screen (about 20 rows). Skip them for short fixed lists. Add a `Cmd/Ctrl+K` command menu only to apps with many pages.
+**Only when the data calls for it:** search, filters, sort, pagination and bulk actions for lists that can grow past one screen (about 20 rows). A list of records users keep adding (customers, orders, transactions) can grow; a fixed list (settings, roles, a few categories) cannot, so skip them there. Add a `Cmd/Ctrl+K` command menu only to apps with many pages.
 
 Rules for the checklist:
 - Completing a block you build is part of the task, not extra scope. Inventing new features is extra scope: no export button, chart or settings page nobody asked for, and no control without real behaviour behind it.
 - In an existing project, reuse its components and patterns (its sidebar, its toast, its table). Never add a second one.
-- If an item would change what gets built in a big way (login, a new page, a backend change), say so in one line and build the rest.
+- If an item would change what gets built in a big way (login, a new page, a backend change), build everything else, say in one line what that item needs, and build it only when the user says yes.
 - Native Android or iOS: use the same checklist with the platform's own patterns (navigation drawer or rail, snackbar with undo, back gesture, TalkBack or VoiceOver labels, 48 dp touch targets).
 
 ## Step 2. While you build
@@ -48,7 +48,12 @@ Rules for the checklist:
 
 ## Step 3. Before you say done: use it like a user
 
-**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). Run `playwright-cli` from a temporary folder (`cd "$(mktemp -d)"`), never from the repo: it writes its snapshots to `.playwright-cli/` in the current folder. When done, close the browser (`playwright-cli close-all`), stop the dev server you started, and delete that folder. If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Do this minimum pass on every page you changed:
+**Web.** Start the app (dev server or preview build) and drive it with `playwright-cli` (load that skill). Run `playwright-cli` from a temporary folder (`cd "$(mktemp -d)"`), never from the repo: it writes its snapshots to `.playwright-cli/` in the current folder. When done, close the browser (`playwright-cli close-all`), stop the dev server you started, and delete that folder. If it says Chrome is not found, run it with `--browser=chromium` (install that once with `playwright-cli install-browser chromium`). Run the pass on every page you changed (a change to a shared component, such as the sidebar, counts for one page that uses it). How much to run:
+
+- The change adds or alters behaviour (a control, a form, data loading, navigation, a state): the whole pass below.
+- The change is only text, colour or spacing: items 1 and 5 on the pages it touches.
+
+The pass:
 
 1. Open the page at 1440×900, then `resize 390 844`. Check nothing is cut off or overlapping, and that the sidebar becomes a drawer that opens and closes.
 2. Click every new control and confirm its result with `snapshot`. Submit each form three ways: valid input, invalid input (errors show and the input is kept), and a double click (exactly one request in `requests`).
