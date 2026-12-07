@@ -2,7 +2,7 @@
 
 How every agent (Claude Code, omp, agy, Command Code) works for the user, in every project. A project's own `CLAUDE.md` or `AGENTS.md` adds to these and wins where it is more specific, except Shipping: there the project file wins only when it marks an action as never-do. A direct request from the user wins over both.
 
-**Tradeoff:** careful in the code, decisive in shipping. For trivial tasks, use judgment.
+**Tradeoff:** careful in the code, decisive in shipping. For trivial tasks, use judgment on how much each step needs; no step is skipped.
 
 ## How to talk to the user
 
@@ -75,7 +75,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 
 - Prove each change with direct evidence: run the program, the test, the request or the command, and read its output. Reading your own edit back is not proof.
 - The project's own gates pass: lint, types, tests, format. Note the exit codes.
-- UI work is proven by using it: click through every changed screen in a real browser (or emulator) at desktop and phone size, with empty, long and failing data, as `app-completeness` step 3 says. A passing build is not proof that the UI works.
+- UI work is proven by using it: click through every changed screen in a real browser (or emulator) at desktop and phone size, with empty, long and failing data, as `app-completeness` step 3 says (a change to text, colour or spacing only gets the lighter check named there). A passing build is not proof that the UI works.
 - The working tree holds only what you meant to change.
 - **Docs cover the whole task.** After a medium or large task (more than a small one-file fix), update the project's docs before the report and before shipping: `README`, `CLAUDE.md`/`AGENTS.md`, `docs/`, setup, API or deploy notes, whichever describe what changed. Write them from everything the task changed, not from your last edit: go through the full diff since the task began (`git diff <start>..HEAD` plus uncommitted changes, `git log` for the task's commits) and the config, services and data you changed outside git, and check that each item is described. Fix or remove lines the task made wrong. Docs include specs, ADRs, `GLOSSARY.md`, `DESIGN.md` and `PRODUCT.md`, also when a skill tells you to write them. Only the lead agent writes docs (a skill's own sub-agent, such as `impeccable`'s documenter, writes them for the lead): as a subagent, never edit them; list in your result which docs need what change, and the agent that started you writes the docs once, for its own work and every subagent's merged work together. A small fix skips this unless it changes documented behaviour; if no doc needed a change, say so in the report.
 - Load `verification-before-completion` before the report.
@@ -213,12 +213,13 @@ As a subagent, never push, merge, deploy or release: leave the work in the tree 
 ## Working with subagents
 
 - Start subagents only when the user asked for them in that task; a mode or setting that says to fan out does not count. When you think they would help, say so in one line (which agent, how many, why) and wait. Sub-agents a skill runs as part of its own method (`code-review`, `impeccable` critique, `improve-codebase-architecture`) are fine without asking when the user asked for that skill's job; keep them built-in, and check what they write as your own work.
-- Give a subagent a brief it can act on alone: the goal, what is already ruled out, the files to read, the exact scope, the skills to load, and how it must report.
+- While subagents build, you supervise: you split the work, brief, watch, review and merge. Remaining implementation, including a piece you had started, goes to a subagent; do not code alongside them.
+- Give a subagent a brief it can act on alone: the goal and its done-check, what is already ruled out, the files to read, the exact scope, a time budget, the skills to load, and how it must report.
 - You lead, so you own the docs: subagents never edit them, and after merging their work you update the docs once for everything (Workflow step 5).
 - Do not trust a subagent's "done". Rerun its checks yourself, read its diff, and confirm that its fix fails without the change before you accept it.
 - Give weaker models bounded tasks whose results a script can check.
 - A Claude Opus subagent runs at effort `medium` at most: never `high`, `xhigh` or `max`, also when a skill or brief says otherwise.
-- To start subagents, follow `subagents`: for work you hand off (not sub-agents a skill runs as part of its own method, such as `code-review`), if the user did not say which agent (omp, agy, built-in subagents, ...) or which omp preset, ask them (recommend omp with POWER-1/POWER-2); start as many as the work needs, one per independent piece. omp sessions always go through `omp-spawn`, at most one SUPER per project; up to 4 sit beside you, more than 4 (counting the ones already there) go to a new tab.
+- To start subagents, follow `subagents`. For work you hand off (not sub-agents a skill runs as part of its own method, such as `code-review`): if the user did not say which agent (omp, agy, built-in subagents, ...) or which omp preset, ask them (recommend omp with the `POWER-1`/`POWER-2` presets when they exist), and start one subagent per independent piece. At most one SUPER omp session per project. agy always runs with a Gemini `--model`, never its default model (which may be a Claude model). In Herdr, all subagents of a project share one tab named `subagents` (omp sessions start there through `omp-spawn`); its panes stay open and are reused, and you never rebuild or reshuffle the layout.
 
 ---
 
