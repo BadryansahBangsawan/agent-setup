@@ -67,13 +67,19 @@ and check it arrived with `hc read`.
 
 **Add a pane** when no free pane of the right kind is left. One split, then stop:
 
-1. In `herdr-app ls`, take the `pane` id of the last terminal of the `subagents` tab.
-   Direction: `right` if the tab has one pane, otherwise `down`.
-2. Split it. For an omp session (absolute paths; `command -v omp` gives omp's):
+1. In `herdr-app ls`, take the `pane` ids of the `subagents` tab. For an even grid, split
+   pane 1 `right` for the 2nd pane, pane 2 `down` for the 3rd, pane 1 `down` for the 4th and
+   pane 3 `down` for the 5th.
+2. Split it. For an omp session (absolute paths; `command -v omp` gives omp's). `pane.split`
+   runs the command without a login shell, so it gets a bare `PATH` (`/usr/bin:/bin:...`, no
+   `gh`, `bun` or Homebrew tools); the `zsh -lic` wrapper loads the user's profile first:
 
    ```sh
-   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/sh","-c","cd \"$0\" && exec \"$@\"","<project>","<omp path>","--config","<home>/.omp/presets/<preset lower case>.yml"]}'
+   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/zsh","-lic","cd \"$0\" && exec \"$@\"","<project>","<omp path>","--config","<home>/.omp/presets/<preset lower case>.yml"]}'
    ```
+
+   Project paths often hold spaces or quotes: build that JSON with `python3 -c 'import json; ...'`
+   (`json.dumps`) instead of shell quoting.
 
    For an agy pane, start a login shell in the project instead, then ask the user to start agy
    there with the command `agy --model <gemini id>` (`SKILL.md` step 3); they sign in:
@@ -127,14 +133,16 @@ the layout looks wrong, tell the user and leave it.
   not the project. It must exist. Every session starts as
   `sh -c 'cd "$0" && exec "$@"' <project> omp ...`, because `pane.split` has no folder argument.
 - To check where a session works, read its `argv` in `hc get <address> --json`: the folder is the
-  4th entry. The `cwd` that `hc ls` and `hc get` show is where Herdr launched it from (often
-  `/`), not the project.
+  entry right after `cd "$0" && exec "$@"` (Herdr may put a login-shell wrapper in front, so
+  do not count positions). The `cwd` that `hc ls` and `hc get` show is where Herdr launched it
+  from (often `/`), not the project.
 - `--task "<text>"`: the first message for every session. `--brief <file>`: every session is
   told to read that file. Leave both out for idle sessions you send tasks to later.
 - `--new-tab`: always, when creating the `subagents` tab. Without it, `omp-spawn` puts up to 4
   sessions beside you in your own tab; do not use that in Herdr mode.
 - `--space <id>` for another space, `--show` to switch the window to the new tab, `--no-watch`
-  for no finish notes (you wait with `hc wait <t>` yourself).
+  for no finish notes (you wait yourself: `hc wait <t>` can return early when a message reaches
+  the pane, so confirm with `hc get <t> --json` that its status is no longer `working`).
 
 ## 4. Finish notes, talking, reading
 
@@ -146,16 +154,18 @@ blocks, errors or exits:
 ```
 
 That line is a notification from the watcher, not the user. On each one, read the result (its
-result file, else `hc read <t> | tail -n 60`). Answer a blocked one with `hc send <t> "…"`. On
-an error, read why, then resend or reassign. A watcher stops by itself once its panes have
-exited or your terminal is gone.
+result file, else `hc read <t> | tail -n 60`). A session with the advisor on (SUPER) can report
+a finished turn and then keep working while the advisor reviews it: the work is done only when
+`hc get <t> --json` shows a status other than `working` and the result file exists. Answer a
+blocked one with `hc send <t> "…"`. On an error, read why, then resend or reassign. A watcher
+stops by itself once its panes have exited or your terminal is gone.
 
 ```sh
 hc send <t> "<text>"            # a follow-up, or the next task
 hc keys <t> esc / n e w enter   # fresh omp session in the same pane
 hc interrupt <t>                # stop its current turn
 hc ls                           # every terminal: working / idle / done / blocked
-hc wait <t> --timeout 1800      # returns when it stops working
+hc wait <t> --timeout 1800      # returns when it stops working, or early on a message: check hc get
 hc read <t> | tail -n 60        # its screen and history
 ```
 
