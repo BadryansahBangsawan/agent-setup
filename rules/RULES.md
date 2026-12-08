@@ -110,6 +110,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | Planning, building, changing or reviewing a feature that touches money or balances, stock or quotas, payments or webhooks, double-submits or retries, external APIs, queues or background jobs, emails after a database write, several tenants or branches, record-level permissions, personal or financial data, heavy traffic, or a deploy to a live app | `production-patterns` |
 | Building or restyling a page, a component, or a layout | `impeccable` |
 | Building or changing any screen or user-facing feature in a website or app (page, dashboard, form, table, navigation, login flow), even when only the feature is named | `app-completeness` |
+| Building a new app, dashboard or admin panel, adding a page, changing a sidebar or navigation, reviewing where an existing app puts things, or deciding where a feature lives | `category-conventions` |
 | A request to review a diff, a branch, or a pull request against its spec and the repo's standards | `code-review` |
 | Designing or changing a module's interface, or a refactor that moves code between modules | `codebase-design` |
 | A request to scan a codebase for architecture problems, or to check whether AI-written code has grown messy | `architecture-review` (health check), then `improve-codebase-architecture` (fixes) |
