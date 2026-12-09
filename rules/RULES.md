@@ -127,6 +127,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | Testing or checking a web page in a real browser, or writing Playwright tests | `playwright-cli` |
 | Android: Navigation 3, slow Compose screens, R8/ProGuard keep rules, or ANRs | `navigation-3`, `jetpack-compose-performance`, `r8-analyzer`, `anr-audit-and-fix` |
 | Building an MCP server | `mcp-builder` |
+| Porting or migrating code or an app to Rust, making slow code faster with Rust, or a new command-line tool in Rust | `rust-anything` (needs the `rust-anything` CLI on PATH) |
 | Feature work that needs its own branch folder, or several agents in one repo | `using-git-worktrees` |
 | A video made with HyperFrames: a new video, a composition, motion, captions, or a HyperFrames project | `hyperframes` |
 | A logo, wordmark, app icon, or favicon | `logo-design` |

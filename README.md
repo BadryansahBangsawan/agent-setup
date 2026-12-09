@@ -271,6 +271,7 @@ For agy as a subagent, agy's print mode cannot answer its own approval prompts, 
 | frontend-slides | [zarazhangrui/frontend-slides](https://github.com/zarazhangrui/frontend-slides) | MIT |
 | logo-design | [kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill) | MIT |
 | security-audit | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | MIT |
+| rust-anything | [erkamyaman/rust-anything](https://github.com/erkamyaman/rust-anything) (the skill drives its CLI: `brew install erkamyaman/tap/rust-anything` or `cargo install rust-anything`) | MIT |
 
 The skills are downloaded from these repositories at install time and keep their own licenses. To add or remove one, edit `skills.tsv` and the Skills table in `rules/RULES.md`.
 
