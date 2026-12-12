@@ -20,7 +20,6 @@ Use this file for how to behave. For facts, read the references when the task ne
 | Need | Read |
 |---|---|
 | Projects, stacks, paths, deploy targets, servers, domains, MCP servers | `references/world.md` |
-| Past corrections in the owner's own words, and the dated list of standing decisions | `references/history.md` |
 
 The rulebook (each agent's rules file, which `sync-rules` writes from `~/.agents/rules/RULES.md`) still applies and wins over this file where it is more specific. This file explains the person behind those rules.
 
