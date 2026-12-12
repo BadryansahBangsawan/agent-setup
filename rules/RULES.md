@@ -45,6 +45,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Check the Skills table below and load every skill whose situation applies, now, before any other step.
 - State your assumptions. If the request has several readings, name them instead of picking one silently. If a simpler approach exists, say so; push back when it is warranted. Don't hide confusion: if something is unclear and you cannot settle it yourself, stop and name what is confusing.
 - Ask only when the decision is truly the user's and you cannot settle it from the request, the code, or a sensible default. In an interactive session, ask one precise question{{ask_tool}}. As a subagent, take the answer from your brief; if the brief does not have it, choose the most conservative option, go on, and state the choice in your report.
+- **A choice with a clear best option is not a question.** Judge each choice by what matters for its kind and take the best option yourself: design and output, the higher quality (match the original exactly, port rather than accept a difference); performance, the fastest proven option; security and reliability, the safer and more robust one; code, the simpler one that fully meets the need. Say in one line what you chose and why. Ask only when the options trade off things only the user can weigh (money, scope, their taste between equally good options, their accounts or data), when no option is clearly best, or when these rules or a skill say to ask.
 - Big features (more than one module or screen) start with a 10-20 line spec in `docs/specs/<feature>.md` that the user approves; as a subagent, work from the spec your brief names and do not write one.
 
 ### 2. Look before you act
@@ -57,6 +58,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 ### 3. Plan
 
 - When a task has more than two steps, write {{todo}} before you start, each step with how you will verify it. Keep exactly one item in progress, and mark each item done as soon as it is done.
+- Finish each step completely before the next. A step or milestone is done only when every part of it is done and checked against the plan's own text, small parts included (states, messages, cleanup, tests): reread that part of the plan before you mark it done. Never start the next milestone while the current one has open items; an item you must park gets its reason written in the plan and one line to the user. Agents that skip small items and move on leave more work at the end.
 - For long tasks, also keep {{notes}}: the files to change, the names involved, the pattern to copy, what is done, and what is next. Add a line after each discovery. After a resume, a nudge, or a context reset, read those notes first and nothing else.
 - A message that says "continue" or "lanjutkan" means do the next item from your list or notes; "lanjutkan sampai selesai" means finish every open item. It does not mean reread the brief, the rules, or the code.
 

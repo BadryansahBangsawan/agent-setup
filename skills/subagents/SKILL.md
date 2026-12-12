@@ -1,6 +1,6 @@
 ---
 name: subagents
-description: Decide whether a task needs subagents, which agent to use (your own built-in subagents, omp, agy, Codex, Command Code or another CLI agent), which omp preset or agy model, and how many to start (one per independent piece). Then brief, start, watch, check, merge and clean them up, as the lead who supervises. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
+description: Decide whether a task needs subagents, which agent to use (your own built-in subagents, omp, agy, Codex, Command Code or another CLI agent), which omp preset or agy model, and how many to start (one per independent piece). Then brief, start, watch, check, merge and clean them up, as the lead who supervises, and run a long plan one milestone at a time, checking every item before the next milestone starts. Use this whenever a task is complex, large, or splits into parallel pieces and you are weighing doing it yourself versus delegating; whenever the user asks to "spawn", "start", "open" or "add" agents, sessions, panes, workers or subagents; whenever you hand a plan with milestones or phases to agents; and whenever you brief, watch, read, review, stop or clean up subagents you started.
 ---
 
 # Subagents
@@ -12,6 +12,8 @@ brief them, watch them, check what they return, merge it and ship it. A subagent
 
 - **Piece**: a part of the task that one subagent can finish alone and check alone. Two parts
   that edit the same lines or the same small file are one piece.
+- **Milestone**: one stage of a longer plan (also called phase or step). Each has a checklist;
+  the next one starts only after this one's checklist is complete and checked (step 5).
 - **Ask the user**: one short question in the user's language with numbered choices, your
   recommendation first, then wait. Never guess an answer the user has to give. If you are
   yourself a subagent there is no user to ask: take the answer from your brief, otherwise pick
@@ -118,10 +120,34 @@ it from there (`$(cat <file>)`, `--brief <file>`). Put it in `<repo>/.briefs/<na
 sure `.briefs/` is git-ignored) or in a temporary folder outside the repo. A built-in subagent
 gets the same text as its prompt.
 
-Every brief has these six parts:
+**A long plan goes one milestone at a time.** Agents skip small items when they get a whole
+plan: they mark a milestone done with parts missing and start the next, and the gaps cost more
+at the end. So:
 
-1. **Goal and done-check**: what to do, and the check that proves it is done (a test passes, a
-   file exists, a question is answered with sources).
+- One brief covers **one milestone**. The subagent may read the plan for context, but its brief
+  names the milestone and says to stop when it is complete. Milestones that share no files and
+  do not need each other's output may run in parallel, each with its own brief.
+- Keep the plan in a file (`docs/specs/<feature>.md`, or `.briefs/plan.md`) where every
+  milestone has a checklist with a box per item. Copy each item from the plan's own text, the
+  small ones too: empty, loading and error states, messages, phone layout, cleanup, tests. Split
+  a vague item ("polish the UI") until each item can be checked by a test, a command, a file or
+  a screen.
+- Only you tick a box, and only after checking it yourself (step 8).
+- **The gate**: start milestone N+1 only when every box of N is ticked. An open item goes back
+  to the subagent that did N, with the list of what is open; it does not move into N+1. An item
+  that cannot be done now (it needs the user, an account, a decision) is marked parked in the
+  plan with the reason, and you tell the user; N+1 may start only if it does not depend on it.
+- Give each milestone a fresh session: in the same pane, `/new` (omp) then the next brief. The
+  plan file and the earlier results carry the state; a long session gets compacted and drops
+  small items.
+- The same gate holds when you work through a plan yourself, without subagents.
+
+Every brief has these seven parts:
+
+1. **Goal and checklist**: what to do, and a numbered checklist of everything that must be true
+   when it is done, each item with the check that proves it (a test passes, a command prints
+   something, a file exists, a screen shows a state). For a milestone, the checklist is that
+   milestone's items from the plan, all of them.
 2. **Where**: the absolute path of the project or its worktree, the files or links to start
    from, and what is already ruled out.
 3. **Limits**: what it must not touch. It commits on its own branch only if you allow it. It
@@ -132,9 +158,14 @@ Every brief has these six parts:
 4. **Time budget**: for example 30 minutes. Past it, it stops and reports `BLOCKED: time` with
    what it has.
 5. **Skills to load**: for example `tdd` for a fix in a tested project.
-6. **Result**: the file it writes its result to, what goes in it (what it did, how it checked,
-   which docs need what change or "no doc change"), and a last line that is exactly `DONE` or
-   `BLOCKED: <reason>`.
+6. **Result**: the file it writes its result to. While it works it appends a short progress
+   line there after each checklist item, so a restart or compaction loses nothing. At the end
+   the file holds every checklist item with `done` and its evidence, or `open` and why; how it
+   checked; which docs need what change, or "no doc change". The last line is exactly `DONE`
+   (only when every item is done) or `BLOCKED: <the open items>`.
+7. **Stop and stay quiet**: do only this piece or milestone. When the checklist is complete,
+   write the result and stop: no next milestone, no extras beyond the list, no messages to the
+   lead (the lead is told when it stops, and reads the result file).
 
 Never put secrets, passwords or tokens in a brief; name where a key lives instead.
 
@@ -193,6 +224,10 @@ exits.
 **Check the folder once it runs**: a background process with `lsof -a -p <pid> -d cwd -Fn`; a
 visible one as `references/omp.md` §4 says. Wrong folder: stop it and start it again.
 
+**Keep a ledger** in your working notes: for each subagent its address or PID, piece or
+milestone, brief file, result file and status. After a compaction, a resume or "lanjutkan",
+read the ledger and the plan file first.
+
 ## Step 7. Watch them
 
 While subagents build, **you supervise**: you watch, answer, review and merge. You do not code
@@ -208,12 +243,17 @@ How you hear that one stopped:
   `ps -p <pid>` every few minutes; never in a tight loop. (`wait <pid>` does not work from a
   different shell call than the one that started the process.)
 
+Read the **result file** first. Read the pane or log only for what the result file lacks, and
+only its end (`hc read <t> | tail -n 40`, `tail -n 40 <log>`): whole screens and logs flood your
+context.
+
 **Stuck** means: past its time budget, or no new output in its log or pane for 10 minutes while
 it is not running a long command (a build, a test suite, an install).
 
 | What happens | What you do |
 |---|---|
 | It ends with `DONE` | Step 8. |
+| `DONE`, but checklist items are open, missing from the result, or it started the next milestone | Not done. Send back the list of open items. Work beyond its milestone is outside the brief: keep it out of the merge until that milestone's own gate. |
 | It ends with `BLOCKED: <reason>`, or asks a question | If your brief, the code or the rules answer it, answer it (visible: `hc send`; headless: restart it with a better brief). If only the user can answer, ask the user. |
 | It errors (quota, rate limit, model error, crash) | Read the error. Retry at most once. Quota or rate limit: tell the user and ask whether to wait, switch preset, model or agent, or stop. |
 | It is stuck | Read its log or screen. Interrupt it (visible: `hc interrupt <t>`; headless: `kill <pid>`) and restart it once with a smaller piece. |
@@ -221,13 +261,24 @@ it is not running a long command (a build, a test suite, an install).
 | It changed files outside its brief | Do not keep those changes: restore them and tell the user. |
 | Two subagents edited the same file | Stop the later one. Merge the first (step 9), then have the other redo its piece on top. |
 | The user asks to stop | Stop every subagent you started (step 10) and report what was finished. |
+| The watcher says one was "closed or crashed while working" | Check whether the user closed it (ask if unclear). Restart that piece only if it crashed; a pane the user closed stays closed until they say. |
+
+Anything else (tests weakened to pass, stubs left in, the same failing fix three times, a push or
+deploy it made, a lost result, your own context compacted mid-run, ...): look it up in
+`references/failure-modes.md`.
 
 ## Step 8. Check the work
 
 A subagent's `DONE` is a claim, not proof.
 
-1. Rerun its checks yourself (tests, lint, the command it says works) and read its diff.
-2. A **big change** is one that spans several files or modules, adds a feature, or touches
+1. **Item by item.** Open the plan or brief checklist, not the subagent's summary, and check
+   each item yourself: rerun the test or command, open the screen. An item in the plan that the
+   result does not mention is open. Tick the boxes in the plan file as you confirm them.
+2. **Read the diff** and rerun the project's checks (tests, lint, typecheck). In the diff, look
+   for what a rushed agent leaves: `TODO`, `FIXME`, stubs, "not implemented", hard-coded or mock
+   data, commented-out code, debug output, and tests that were deleted, skipped or loosened to
+   pass. Each one is an open item.
+3. A **big change** is one that spans several files or modules, adds a feature, or touches
    money, data or security. Have a **different** agent review a big change, read-only: any agent
    other than the one that wrote it, in the mode the user chose. Visible: write the review
    request below to a brief file and start it with `omp-spawn 1 --agy <gemini id> --cwd
@@ -246,8 +297,10 @@ A subagent's `DONE` is a claim, not proof.
 
    Plan mode cannot write files: a review that must write a result file runs without
    `--mode plan`, and its brief says "read only; write only the result file".
-3. The reviewer's findings are claims too: check each one in the code before you act on it.
-4. Some models cannot read images. Compare screenshots and designs yourself.
+4. The reviewer's findings are claims too: check each one in the code before you act on it.
+5. Some models cannot read images. Compare screenshots and designs yourself.
+6. All items done: tick the last box and pass the gate (step 5). Items open: back to the same
+   subagent with the list; not into the next milestone.
 
 ## Step 9. Merge the results
 
@@ -281,7 +334,8 @@ subagents only researched or reviewed.
 
 ## Step 10. Clean up
 
-When the work is merged or read:
+When the work is merged or read, close the subagents quietly. Every message you send a
+subagent gets a reply, and every reply wakes you, so do not send thanks or "done" to them.
 
 1. **Visible**: `omp-spawn --close --cwd "<project>"` closes your own subagents of the project
    and its `subagent-<project>` tab once empty (owner's rule, 2026-12-13: close when done).
@@ -291,4 +345,6 @@ When the work is merged or read:
    `git branch -d <piece-branch>`), and the briefs and logs you no longer need.
 3. Never stop or close a session the user started or is looking at, or one another agent
    started.
-4. Report: which subagents ran, what each produced, what you checked, what is still open.
+4. A note that arrives after you closed them is old news: do not answer it or read the closed
+   pane.
+5. Report: which subagents ran, what each produced, what you checked, what is still open.

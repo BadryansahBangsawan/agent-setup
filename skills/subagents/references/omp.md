@@ -91,15 +91,17 @@ while the pane lives.
 - Every session is labelled `role=subagent`, `project=<root>`, `lead=<your terminal>`; that is
   how `--status` and `--close` find them.
 
-The watcher types one line into **your** terminal each time a watched pane finishes a turn,
-blocks, errors or exits:
+The watcher types one line into **your** terminal when watched panes finish a turn, block or
+error; stops that come close together share one line. Closing a pane after its work types
+nothing; only a pane that vanishes while working or blocked is reported:
 
 ```
 [omp-spawn] subagent-shop-2 (t1b) finished its turn. Read with: hc read <address> | tail -n 60
 ```
 
 That line is a notification, not the user, and it arrives once your own turn is over. On each
-one, read the result (its result file, else `hc read <t> | tail -n 60`). A session with the
+one, read the result file first; the pane only for what the file lacks, and only its end
+(`hc read <t> | tail -n 40`). A session with the
 advisor on can report a finished turn and keep working while the advisor reviews it: it is done
 only when `hc get <t> --json` shows a status other than `working` and the result file exists.
 
@@ -118,8 +120,8 @@ Once their work is merged or read (`SKILL.md` step 10):
 omp-spawn --close --cwd "<project>"
 ```
 
-It closes the panes of **your own** subagents of the project, then the `subagent-<project>` tab
-once it is empty, and lists any it left running because another lead started them. Never close
+It stops their watchers (so closing types nothing into your terminal), closes the panes of
+**your own** subagents of the project, then the `subagent-<project>` tab once it is empty, and lists any it left running because another lead started them. Never close
 those, your own pane, or a pane the user started. Close one pane early only when its piece is
 finished and nothing else will use it: `herdr-app do pane.close '{"pane":"<pane id>"}'`.
 
