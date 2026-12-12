@@ -126,6 +126,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | A request to review a diff, a branch, or a pull request against its spec and the repo's standards | `code-review` |
 | Designing or changing a module's interface, or a refactor that moves code between modules | `codebase-design` |
 | A request to scan a codebase for architecture problems, or to check whether AI-written code has grown messy | `architecture-review` (health check), then `improve-codebase-architecture` (fixes) |
+| A full audit or cleanup of a repository: dead code, unused dependencies, junk files and folders, merged branches and worktrees ("audit menyeluruh", "hapus dead code", "bersihin repo") | `deep-clean` |
 | Naming things in a project's domain, or writing a `GLOSSARY.md` | `domain-modeling` |
 | The user asks to stress-test or "grill" a plan or decision | `grilling` |
 | Turning an agreed discussion into a written spec | `to-spec` |
