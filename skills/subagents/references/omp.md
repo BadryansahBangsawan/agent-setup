@@ -39,16 +39,17 @@ The sessions fill the new tab as a grid (1: whole tab, 2: halves, 3: one left an
 them `subagents 1`, `subagents 2`, ..., the only case with more than one tab. It prints one line
 per session: address, pane name (`subagents-1`), preset, tab id. Keep the addresses.
 
-When the first subagent is agy (no omp session to start the tab with), open the tab with a shell
-in the project instead. Your space id is the `herdr.space` label in `hc get "$HC_TERMINAL_ID" --json`:
+When the first subagent is agy (no omp session to start the tab with), open the tab with agy
+itself, in a login shell (see "Add a pane" step 2 for why), with the Gemini id from `SKILL.md`
+step 3 and agy's absolute path (`command -v agy`). Your space id is the `herdr.space` label in
+`hc get "$HC_TERMINAL_ID" --json`:
 
 ```sh
-herdr-app do tab.new '{"name":"subagents","space":"<space id>","folder":"<project>","focus":false,"argv":["/bin/sh","-c","exec \"${SHELL:-/bin/zsh}\" -l"]}'
+herdr-app do tab.new '{"name":"subagents","space":"<space id>","folder":"<project>","focus":false,"argv":["/bin/zsh","-lic","cd \"$0\" && exec \"$@\"","<project>","<agy path>","--model","<gemini id>"]}'
 ```
 
-The reply holds the new `tab` and `terminal`. Ask the user to start agy there with
-`agy --model <gemini id>`, then label it, send the task and give it a watcher, as steps 3 to 5 of
-"Add a pane" below say.
+The reply holds the new `tab` and `terminal`. Label it, send the task once agy is up and give it
+a watcher, as steps 3 to 5 of "Add a pane" below say.
 
 **Reuse an idle omp pane** (`hc ls` shows it idle or done):
 
@@ -81,11 +82,11 @@ and check it arrived with `hc read`.
    Project paths often hold spaces or quotes: build that JSON with `python3 -c 'import json; ...'`
    (`json.dumps`) instead of shell quoting.
 
-   For an agy pane, start a login shell in the project instead, then ask the user to start agy
-   there with the command `agy --model <gemini id>` (`SKILL.md` step 3); they sign in:
+   For an agy pane, start agy the same way, with the Gemini id from `SKILL.md` step 3 and agy's
+   absolute path (`command -v agy`). Start it yourself; never ask the user to:
 
    ```sh
-   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/sh","-c","cd \"$0\" && exec \"${SHELL:-/bin/zsh}\" -l","<project>"]}'
+   herdr-app do pane.split '{"pane":"<pane id>","direction":"down","argv":["/bin/zsh","-lic","cd \"$0\" && exec \"$@\"","<project>","<agy path>","--model","<gemini id>"]}'
    ```
 
    The reply holds the new `pane` and `terminal`. The overlay file for an omp preset exists once
@@ -98,7 +99,7 @@ and check it arrived with `hc read`.
    ```
 
 4. Send the task once the agent is up. omp: the pane shows omp idle with its footer box. agy:
-   the user says agy is running there. Read the pane's `status_ms` first, then send and check:
+   `hc read <t>` shows agy's prompt box (a sign-in screen instead: tell the user). Read the pane's `status_ms` first, then send and check:
 
    ```sh
    hc get <t> --json                    # note "status_ms"
@@ -181,7 +182,7 @@ pane only when the user asks:
 herdr-app do pane.close '{"pane":"<pane id>"}'
 ```
 
-Never close your own tab, a pane the user started (an agy pane), or one they are looking at.
+Never close your own tab, a pane the user started, or one they are looking at.
 Remove merged worktrees, branches, briefs and logs as `SKILL.md` step 10 says.
 
 ## 6. When it fails

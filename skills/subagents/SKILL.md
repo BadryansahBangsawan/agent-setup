@@ -86,9 +86,9 @@ be a Claude model: that spends the Claude quota and can stop on "Third-party quo
   id with `--model`.
 - Which Gemini id: the one the user named; else the one your rules or owner profile name; else
   ask the user once, listing the Gemini ids, and keep that answer for the session.
-- Herdr mode: the user starts agy in its pane, so give them the command with the model:
-  `agy --model <gemini id>`. An agy pane the user already started runs the model they chose:
-  use it as it is.
+- Herdr mode: start agy in its pane yourself, `agy --model <gemini id>` (`references/omp.md`
+  §2). Never ask the user to start it. If agy shows a sign-in screen instead of its prompt,
+  tell the user. An agy pane the user already started runs the model they chose: use it as it is.
 
 ## Step 4. How many?
 
@@ -150,9 +150,9 @@ task and are reused for the next one. `references/omp.md` has the commands. In s
 
 | The `subagents` tab... | omp | agy |
 |---|---|---|
-| does not exist yet (`herdr-app ls` shows no tab of that name in your space) | `omp-spawn <n> --new-tab --name subagents --presets "<a> <b>" --cwd "<project>" --brief <file>` | Open the tab with a shell in the project (`references/omp.md` §2) and ask the user to start agy in it. |
+| does not exist yet (`herdr-app ls` shows no tab of that name in your space) | `omp-spawn <n> --new-tab --name subagents --presets "<a> <b>" --cwd "<project>" --brief <file>` | Open the tab with agy running in the project (`references/omp.md` §2). |
 | has an idle pane of that agent | Reuse it: fresh session, then send the brief (`references/omp.md` §2). | Send the task into the pane with `hc send`. |
-| has no free pane of that agent | Add one pane (`references/omp.md` §2). | Add a shell pane and ask the user to start agy in it. |
+| has no free pane of that agent | Add one pane (`references/omp.md` §2). | Add one pane with agy running in it (`references/omp.md` §2). |
 
 Never rebuild, move, resize or "tidy" panes, and never use `terminal.park` (it ends the session).
 Make each new pane with one split and stop. If the layout looks wrong, tell the user.
