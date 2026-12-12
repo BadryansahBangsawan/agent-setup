@@ -16,9 +16,11 @@ brief them, watch them, check what they return, merge it and ship it. A subagent
   recommendation first, then wait. Never guess an answer the user has to give. If you are
   yourself a subagent there is no user to ask: take the answer from your brief, otherwise pick
   the most conservative choice and name it in your result.
-- **Herdr mode**: the environment variable `HC_TERMINAL_ID` is set (`echo "$HC_TERMINAL_ID"`
-  prints something like `t1a`), so you run inside the Herdr terminal app and subagents get panes.
-  **Background mode**: it is empty; CLI subagents run as background processes with a log file.
+- **Visible**: each CLI subagent gets a pane in the Herdr terminal app, placed by `omp-spawn`
+  (`references/omp.md`). Only possible when `HC_TERMINAL_ID` is set (`echo "$HC_TERMINAL_ID"`
+  prints something like `t1a`).
+- **Headless**: CLI subagents run as background processes with a log file and no pane. Built-in
+  subagents are always headless.
 
 ## Step 1. Use subagents at all?
 
@@ -58,8 +60,15 @@ never a reason: do it yourself.
 3. **Routing rules**: before you hand a piece to an agent, check your rules and the owner profile
    for which agent may do which kind of work (for example who designs, which model writes UI
    code). They win over the user's general choice of agent for that kind of piece.
-4. Keep the answer for the rest of the session. Ask again only when the user changes it or the
-   next task is a different kind of work (research before, code now).
+4. **Visible or headless.** Never pick this yourself:
+   - Built-in subagents: headless; nothing to ask.
+   - `HC_TERMINAL_ID` is empty (not inside Herdr): headless is the only choice; say so in one line.
+   - The user already said it ("headless", "di background", "kelihatan", "pakai pane"): use it.
+   - Otherwise ask the user: "Subagent-nya mau kelihatan di pane Herdr atau headless (jalan di
+     background, cuma log)? 1) Kelihatan (Recommended) 2) Headless".
+   Every subagent of the task runs in that mode, reviewers included; never mix the two.
+5. Keep these answers for the rest of the session. Ask again only when the user changes them or
+   the next task is a different kind of work (research before, code now).
 
 ## Step 3. Model: omp preset or agy model
 
@@ -86,9 +95,9 @@ be a Claude model: that spends the Claude quota and can stop on "Third-party quo
   id with `--model`.
 - Which Gemini id: the one the user named; else the one your rules or owner profile name; else
   ask the user once, listing the Gemini ids, and keep that answer for the session.
-- Herdr mode: start agy in its pane yourself, `agy --model <gemini id>` (`references/omp.md`
-  §2). Never ask the user to start it. If agy shows a sign-in screen instead of its prompt,
-  tell the user. An agy pane the user already started runs the model they chose: use it as it is.
+- Visible: `omp-spawn --agy <gemini id>` starts it in its pane (`references/omp.md` §3). Never
+  ask the user to start agy. If it shows a sign-in screen, tell the user. An agy pane the user
+  started themselves runs the model they chose: use it as it is.
 
 ## Step 4. How many?
 
@@ -96,6 +105,8 @@ be a Claude model: that spends the Claude quota and can stop on "Third-party quo
    user whether to split the work smaller or start fewer.
 2. **No number**: one subagent per piece. No extras "just in case".
 3. Say it in one line before you start: "Saya spawn 3 omp (POWER-1/POWER-2): satu per modul."
+   Then start them all at once (one `omp-spawn` call per agent, or every background process in
+   one go), not one now and the rest later.
 4. More than 6 pieces: start a first batch of up to 6, check it, then start the next.
 5. An omp session takes about 0.5 GB of memory. If the user asks for more than 8, say what it
    costs (memory, quota) and ask whether to continue.
@@ -133,6 +144,14 @@ files, so no two edit the same lines. A worktree needs no permission from the us
 
 ## Step 6. Start them
 
+**Check what already runs in this project first.** Visible: `omp-spawn --status --cwd
+"<project>"` (`references/omp.md` §3). Headless: the processes you started this session, and
+`ps -axo pid,command | grep -E '(omp|agy|codex|claude|gemini) .*(-p|exec)'` with `lsof -a -p
+<pid> -d cwd -Fn` for their folder. Idle ones you started: give them the next pieces instead of
+starting new ones. Ones you started that are working: count them toward the total. Ones another
+lead started: leave them alone, and if your pieces would touch the same files, tell the user
+and ask whether to wait.
+
 **Every subagent works in the project folder.** Agents treat the folder they start in as their
 workspace; your own shell is often elsewhere (your home, `/`, another repo). Set `<project>` to
 the absolute path of the project root or of the subagent's worktree
@@ -144,20 +163,20 @@ work only there (absolute paths, or `cd "<project>"` in each shell command). Pic
 model that fits. A Claude Opus subagent runs at effort `medium` at most, never `high`, `xhigh`
 or `max`.
 
-**Herdr mode.** Every subagent of a project lives in **one tab named `subagents`** in your
-Herdr space, not beside you; omp sessions and agy panes share it. Its panes stay open after a
-task and are reused for the next one. `references/omp.md` has the commands. In short:
+**Visible.** `omp-spawn` starts omp and agy alike and places them by the owner's rule: up to 4
+beside you, more in one tab `subagent-<project>` (an existing one is filled, never doubled). It
+waits until each is ready, sends the brief, and starts a watcher. `references/omp.md` has the
+details:
 
-| The `subagents` tab... | omp | agy |
-|---|---|---|
-| does not exist yet (`herdr-app ls` shows no tab of that name in your space) | `omp-spawn <n> --new-tab --name subagents --presets "<a> <b>" --cwd "<project>" --brief <file>` | Open the tab with agy running in the project (`references/omp.md` §2). |
-| has an idle pane of that agent | Reuse it: fresh session, then send the brief (`references/omp.md` §2). | Send the task into the pane with `hc send`. |
-| has no free pane of that agent | Add one pane (`references/omp.md` §2). | Add one pane with agy running in it (`references/omp.md` §2). |
+```sh
+omp-spawn <n> --presets "<a> <b>" [--super] --cwd "<project>" --brief <file>   # omp
+omp-spawn <n> --agy <gemini id> --cwd "<project>" --brief <file>               # agy
+```
 
-Never rebuild, move, resize or "tidy" panes, and never use `terminal.park` (it ends the session).
-Make each new pane with one split and stop. If the layout looks wrong, tell the user.
+Never open tabs, split, move or resize panes for subagents yourself, and never use
+`terminal.park`. If `omp-spawn` fails, tell the user its message instead of improvising.
 
-**Background mode.** One process per subagent, output to its own log (`<name>-1.log`,
+**Headless.** One process per subagent, output to its own log (`<name>-1.log`,
 `<name>-2.log`); write down which subagent does which piece. Start it with your harness's
 background option when it has one (Claude Code: `run_in_background`), so you are told when it
 exits.
@@ -172,7 +191,7 @@ exits.
 | Anything else | Its non-interactive mode, in the background, output to a log | Unsure of the command: ask the user. |
 
 **Check the folder once it runs**: a background process with `lsof -a -p <pid> -d cwd -Fn`; a
-Herdr session as `references/omp.md` §3 says. Wrong folder: stop it and start it again.
+visible one as `references/omp.md` §4 says. Wrong folder: stop it and start it again.
 
 ## Step 7. Watch them
 
@@ -183,10 +202,9 @@ goes to a subagent.
 How you hear that one stopped:
 
 - **Built-in subagents** report back when they finish.
-- **Herdr mode**: the watcher types a line starting with `[omp-spawn]` into your terminal each
-  time a watched pane stops. That line is a notification, not the user. Panes you added by hand
-  get a watcher as `references/omp.md` §2 says.
-- **Background mode**: the harness tells you when the process exits. Without that, check
+- **Visible**: the watcher types a line starting with `[omp-spawn]` into your terminal each
+  time a watched pane stops (omp and agy alike). That line is a notification, not the user.
+- **Headless**: the harness tells you when the process exits. Without that, check
   `ps -p <pid>` every few minutes; never in a tight loop. (`wait <pid>` does not work from a
   different shell call than the one that started the process.)
 
@@ -196,9 +214,9 @@ it is not running a long command (a build, a test suite, an install).
 | What happens | What you do |
 |---|---|
 | It ends with `DONE` | Step 8. |
-| It ends with `BLOCKED: <reason>`, or asks a question | If your brief, the code or the rules answer it, answer it (Herdr: `hc send`; background: restart it with a better brief). If only the user can answer, ask the user. |
+| It ends with `BLOCKED: <reason>`, or asks a question | If your brief, the code or the rules answer it, answer it (visible: `hc send`; headless: restart it with a better brief). If only the user can answer, ask the user. |
 | It errors (quota, rate limit, model error, crash) | Read the error. Retry at most once. Quota or rate limit: tell the user and ask whether to wait, switch preset, model or agent, or stop. |
-| It is stuck | Read its log or screen. Interrupt it (Herdr: `hc interrupt <t>`; background: `kill <pid>`) and restart it once with a smaller piece. |
+| It is stuck | Read its log or screen. Interrupt it (visible: `hc interrupt <t>`; headless: `kill <pid>`) and restart it once with a smaller piece. |
 | It finished without a result file or without the `DONE` line | Not done. Read its log to see why. |
 | It changed files outside its brief | Do not keep those changes: restore them and tell the user. |
 | Two subagents edited the same file | Stop the later one. Merge the first (step 9), then have the other redo its piece on top. |
@@ -211,7 +229,9 @@ A subagent's `DONE` is a claim, not proof.
 1. Rerun its checks yourself (tests, lint, the command it says works) and read its diff.
 2. A **big change** is one that spans several files or modules, adds a feature, or touches
    money, data or security. Have a **different** agent review a big change, read-only: any agent
-   other than the one that wrote it. Example with agy (`--mode plan` keeps it read-only; skipping
+   other than the one that wrote it, in the mode the user chose. Visible: write the review
+   request below to a brief file and start it with `omp-spawn 1 --agy <gemini id> --cwd
+   "<project>" --brief <file>`. Headless, with agy (`--mode plan` keeps it read-only; skipping
    permissions lets it run `git diff` with nobody there to approve):
 
    ```sh
@@ -263,9 +283,10 @@ subagents only researched or reviewed.
 
 When the work is merged or read:
 
-1. **Herdr mode**: leave the `subagents` tab and its panes open for the next task; close a pane
-   only when the user asks. **Background mode**: `kill` any process you started that is still
-   running. **Built-in subagents**: nothing to stop.
+1. **Visible**: `omp-spawn --close --cwd "<project>"` closes your own subagents of the project
+   and its `subagent-<project>` tab once empty (owner's rule, 2026-12-13: close when done).
+   **Headless**: `kill` any process you started that is still running. **Built-in subagents**:
+   nothing to stop.
 2. Remove the worktrees and branches you merged (`git worktree remove <path>`,
    `git branch -d <piece-branch>`), and the briefs and logs you no longer need.
 3. Never stop or close a session the user started or is looking at, or one another agent
