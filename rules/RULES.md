@@ -134,6 +134,7 @@ Use a table when several items share the same fields. Leave out sections that ar
 | A security question, a security review, or a hunt for vulnerabilities | `security-audit` |
 | Choosing or building on Cloudflare (Workers, D1, R2, KV, Queues, AI), or a Cloudflare error page | `cloudflare` |
 | A slow website, Core Web Vitals, or a Lighthouse score | `web-perf` |
+| Making an app, API, website or service faster, lowering latency, a performance review, or choosing a language, runtime, database or region for speed | `performance` (plus `workers-profiling` for CPU or memory in a deployed Worker) |
 | An API or server built with Hono | `hono` |
 | A project with TanStack Start or TanStack Router | The official skills shipped in its packages: run `bunx @tanstack/intent@latest list` in the project, then `bunx @tanstack/intent@latest load <package>#<skill>` for each skill the task needs |
 | Data fetching with TanStack Query | `tanstack-query-best-practices` |

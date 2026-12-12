@@ -28,3 +28,4 @@ anr-audit-and-fix	android/skills	performance/anr-audit-and-fix	Apache-2.0
 mcp-builder	anthropics/skills	skills/mcp-builder	Apache-2.0
 using-git-worktrees	obra/superpowers	skills/using-git-worktrees	MIT
 rust-anything	erkamyaman/rust-anything	skills/rust-anything	MIT
+workers-profiling	cloudflare/skills	skills/workers-profiling	Apache-2.0
