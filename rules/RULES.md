@@ -45,7 +45,7 @@ Every task goes through the same seven steps, in order. Small tasks go through t
 - Check the Skills table below and load every skill whose situation applies, now, before any other step.
 - State your assumptions. If the request has several readings, name them instead of picking one silently. If a simpler approach exists, say so; push back when it is warranted. Don't hide confusion: if something is unclear and you cannot settle it yourself, stop and name what is confusing.
 - Ask only when the decision is truly the user's and you cannot settle it from the request, the code, or a sensible default. In an interactive session, ask one precise question{{ask_tool}}. As a subagent, take the answer from your brief; if the brief does not have it, choose the most conservative option, go on, and state the choice in your report.
-- Big features (more than one module or screen) start with a 10-20 line spec in `docs/specs/<feature>.md` that the user approves; as a subagent, work from the spec your brief names and do not write one. When the user corrects you, write the lesson into `owner-profile` (its §6) so every agent learns it.
+- Big features (more than one module or screen) start with a 10-20 line spec in `docs/specs/<feature>.md` that the user approves; as a subagent, work from the spec your brief names and do not write one.
 
 ### 2. Look before you act
 

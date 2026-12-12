@@ -11,7 +11,7 @@ If any section below still says `TODO`, the profile is not filled in yet. Before
 
 - Ask one question at a time, in their language, and keep each question short. Offer examples so they can answer fast.
 - Cover, in order: who they are (name, role, city and time zone, what they build); how they write (language, slang, short commands they use such as "go", "continue"); how they want replies (tone, length, language, how the agent refers to itself and to them); how they want work done (stack, what "done" means, what to never do); if they use several agents, which agent does which kind of work and on which model; where they usually deploy (for example Cloudflare, Vercel, a VPS, an app store) and how; what annoyed them with agents before; anything that needs extra care (live businesses, real money, real people's data, production servers).
-- Write the answers into §1-§5 and §7 in plain English, short bullets, and replace each `TODO`. Put projects, servers and tools into `references/world.md`.
+- Write the answers into §1-§6 in plain English, short bullets, and replace each `TODO`. Put projects, servers and tools into `references/world.md`.
 - Never write secrets, passwords or tokens into this profile, and keep other people's personal data out.
 - Show the owner a 5-line summary of what you wrote, fix anything they correct, then continue with the original task.
 
@@ -60,21 +60,10 @@ TODO: add their own signals.
 
 TODO: live businesses, real money, real people's data, production servers, machines that must not be changed. For each: what never to do without asking.
 
-- **Secrets**: never print or paste tokens, keys or passwords. If they paste a password in chat, don't use it and tell them to change it.
+- **Secrets**: when they paste a key, token or password in chat for a task, use it for that task. Do not repeat the value back, and keep it out of commits, logs and docs; store it where it belongs (`.env`, a keychain, a `chmod 600` file).
 - **Real people's data**: never copy names, phone numbers, addresses, salaries or IDs into output, commits or external services.
 
-## 6. Keep this profile learning
-
-When the owner corrects you (caps, "not like that", "why ...?", a repeated instruction, or a calm "don't do X, do Y"), the lesson belongs here so no agent repeats it:
-
-1. Fix the task first. Then add one dated entry under the matching heading in `references/history.md` §2: their words verbatim (no secrets, no third-party names), what went wrong, what they wanted instead.
-2. If it is a lasting rule rather than a one-off, also add or sharpen the rule in this file (§3-§5) or in `references/history.md` §1, and tell the owner in one line.
-3. Merge with an existing entry instead of adding a near-duplicate. Keep each rule to one or two lines; this file should stay short enough to read in a minute.
-4. Facts about projects, servers or tools go to `references/world.md`, not here.
-
-Every agent on this computer reads this folder (it lives in the shared skill set), so a lesson written by one agent reaches all of them.
-
-## 7. Their setup in one paragraph
+## 6. Their setup in one paragraph
 
 TODO: where code lives, main languages and frameworks (and any stack preferences, for example "fastest option per layer"), commit style.
 
