@@ -1,15 +1,17 @@
 ---
 name: app-completeness
-description: Makes every screen you build behave like a finished product, not a demo, and puts every page, menu item and action where users of that kind of product expect it. It holds a checklist of the behaviours users expect but nobody writes down (sidebar toggle and mobile drawer, loading/empty/error states, working controls, form errors and double-submit guard, confirm or undo for deletes, table search/sort/pagination when lists grow, phone layout, keyboard access), decides navigation by reading how 3 to 5 established products of the same category lay theirs out, and requires a click-through in a real browser at desktop and phone size before UI work is called done. Use it whenever you build or change a page, screen, dashboard, admin panel, form, table, sidebar, navigation or login flow, review where an app puts things, or decide where a feature lives ("bikin dashboard", "tambah halaman", "taruh di mana", "menu apa aja"), even when only the feature is named. Pair it with impeccable for the look.
+description: Makes every screen behave like a finished product, not a demo, and puts every page, menu item and action where users of that kind of product expect it. Holds a checklist of the behaviours users expect but nobody writes down (sidebar toggle and drawer, loading/empty/error states, working controls, form errors and double-submit guard, confirm or undo for deletes, search and pagination for growing lists, phone layout, keyboard), checkable visual rules (alignment, one pattern per state, type roles, colour jobs, dark theme), navigation decided from 3 to 5 peer products, an audit method for existing apps (every screen, size and role), and a required browser click-through at desktop and phone size. Use it whenever you build, change or audit a page, screen, dashboard, form, table, sidebar, navigation or login flow, or decide where a feature lives ("bikin dashboard", "tambah halaman", "taruh di mana", "audit UI", "deep scan semua role"), even when only the feature is named. Pair it with impeccable for the look.
 ---
 
 # App completeness
 
-Agents build exactly what the request names and stop when it looks done. Users expect many behaviours nobody writes down: a sidebar that can be hidden, a table that says "no results", a form that keeps its input after an error. They also expect to find things where the other products of the same kind put them. This skill closes three gaps:
+Agents build exactly what the request names and stop when it looks done. Users expect many behaviours nobody writes down: a sidebar that can be hidden, a table that says "no results", a form that keeps its input after an error. They also expect to find things where the other products of the same kind put them. This skill closes three gaps, and audits apps that already have them:
 
 1. **Things in the wrong place.** Step 0 decides where pages, menu items and actions go.
 2. **Missing expected behaviour.** Step 1 turns the screen into a checklist before you build.
 3. **"Done" without using it.** Step 3 makes you use the screen like a user before you report.
+
+**Auditing an existing app** ("audit", "deep scan semua role", "UX/UI-nya berantakan"): follow `references/audit.md`. It covers every screen at every size, theme and role, gives each finding one format, proves the findings, and sorts them into fix now, report only, the user's decision, queued bugs and the redesign. Then fix through the steps below.
 
 `references/evidence.md` explains why, with sources. Read it only when you change this skill.
 
@@ -24,7 +26,8 @@ When you build a new app, dashboard or admin panel, add a page, change a sidebar
 3. Copy the items that apply into your task list as checkable lines, using the tiers below.
 
 **Always, on every screen:**
-- Loading, empty and error states (an error state includes a Retry). Add a no-permission state wherever roles or login exist.
+- Loading, empty and error states (an error state includes a Retry), each from one shared component laid out as `references/visual-rules.md` §2 says. Add a no-permission state wherever roles or login exist.
+- Alignment, type sizes, colours and contrast follow `references/visual-rules.md` (the project's own design system wins where it is stricter).
 - Every control does something real. No dead buttons, no `href="#"`, no TODO stubs, no lorem ipsum, no `localhost` links.
 - Works at phone width (390 px) and desktop (1440 px): nothing cut off, nothing overlapping, wide tables scroll sideways.
 - Real `<button>` and `<a>` elements, labels on inputs, visible keyboard focus, and Escape closes any overlay.
@@ -65,7 +68,7 @@ The pass:
 3. Force each state. Use `route "<api pattern>" --body='[]'` for empty, `--status=500` for an error, then `network-state-set offline`. Each state shows its own message. Remove the mocks with `unroute` afterwards.
 4. Keyboard: Tab through the page, press Enter on controls, and check Escape closes dialogs and the drawer. Focus must stay visible.
 5. Check `console` for errors and open an unknown URL to see the 404 page.
-6. If the app has dark mode, check it with `set-color-scheme dark`.
+6. If the app has dark mode, check it with `set-color-scheme dark`, against `references/visual-rules.md` §5.
 
 This pass checks what the screen does. How it looks is `impeccable`'s check (`impeccable shot <url> --out <temp folder>`); do both against the same running app.
 

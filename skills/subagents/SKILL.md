@@ -299,7 +299,25 @@ A subagent's `DONE` is a claim, not proof.
    `--mode plan`, and its brief says "read only; write only the result file".
 4. The reviewer's findings are claims too: check each one in the code before you act on it.
 5. Some models cannot read images. Compare screenshots and designs yourself.
-6. All items done: tick the last box and pass the gate (step 5). Items open: back to the same
+6. **Audit and research results** (findings with `file:line`, quoted UI text, sources): prove
+   every citation before you use one. A subagent that read many files gets some paths and quotes
+   wrong (in one app audit, 8 of 99).
+   - Check by script that each cited file exists and the line is in range, then grep each quoted
+     string in the code:
+
+     ```sh
+     grep -oE '[A-Za-z0-9_./$-]+\.[a-z]+:[0-9]+' <result file> | sort -u |
+       while IFS=: read -r f n; do [ -f "$f" ] && [ "$(wc -l < "$f")" -ge "$n" ] || echo "CHECK $f:$n"; done
+     ```
+
+   - Fix each `CHECK` line by hand (often a path typo) or drop the finding.
+   - Read every high or critical finding in the code yourself. Reproduce a bug before you fix it.
+   - Measurements you did not re-run (contrast, pixel sizes, request counts) stay labelled as the
+     subagent's.
+   - Sort the proven findings: fix now (test first, one commit each), protected logic (report
+     only), the user's decision (with your recommendation), queued bugs, into the redesign
+     (`app-completeness` `references/audit.md` §6).
+7. All items done: tick the last box and pass the gate (step 5). Items open: back to the same
    subagent with the list; not into the next milestone.
 
 ## Step 9. Merge the results
