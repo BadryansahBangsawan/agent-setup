@@ -351,6 +351,19 @@ def close_project(root, pname):
     me = os.environ.get("HC_TERMINAL_ID", "")
     subs = project_subagents(root)
     mine = [s for s in subs if me and s["lead"] == me and s["terminal"] != me]
+    # Stop their watchers first, so closing them types nothing into the lead. A watcher that also
+    # watches a live subagent outside this project keeps running.
+    closing = {s["terminal"] for s in mine}
+    for w in run_json(HC, "ls", "--json", check=False).get("terminals", []):
+        if not (w.get("name") or "").startswith("omp-watch-") or w.get("state") != "live":
+            continue
+        argv = run_json(HC, "get", w["address"], "--json", check=False).get("argv") or []
+        if "--_watch" not in argv or argv[argv.index("--_watch") + 1:][:1] != [me]:
+            continue
+        watched = [e.split("=", 1)[0] for e in argv[argv.index("--_watch") + 2:]]
+        if all(x in closing or run_json(HC, "get", x, "--json", check=False).get("state") != "live"
+               for x in watched):
+            run(HC, "kill", w["address"], check=False)
     for s in mine:
         if s["pane"]:
             app("pane.close", optional=True, pane=s["pane"])
@@ -387,15 +400,18 @@ def caller_place():
 
 
 NOTE = {"idle": "finished its turn", "done": "finished its turn", "blocked": "is blocked and needs input",
-        "error": "hit an error", "exited": "exited"}
+        "error": "hit an error"}
 
 
 def watch(caller, entries):
-    """Runs hidden in herdr-core: one line into the caller each time a subagent stops (finishes a
-    turn, blocks, errors or exits), until all subagents or the caller are gone. Works from each
-    terminal's last status change, so a turn that ends between two looks is still reported; done
-    turning idle (someone looked at it) is not a new stop."""
-    names, last = {}, {}
+    """Runs hidden in herdr-core: one line into the caller when subagents stop (finish a turn,
+    block, error), until all subagents or the caller are gone. Works from each terminal's last
+    status change, so a turn that ends between two looks is still reported; done turning idle
+    (someone looked at it) is not a new stop. Stops that come close together go out as one line,
+    so the caller is woken once. A pane that is closed after its work is not reported: closing
+    is the lead's or the user's own act, and every note wakes the lead. Only a pane that
+    vanishes while it was still working or blocked is reported."""
+    names, last, pending = {}, {}, []
     for e in entries:  # address=status_ms when its task went out=pane name
         t, ms, name = e.split("=", 2)
         names[t], last[t] = name, ("working", int(ms))  # a task was just sent
@@ -406,17 +422,22 @@ def watch(caller, entries):
         for t in list(names):
             d = run_json(HC, "get", t, "--json", check=False)
             if d.get("state") != "live":
-                news.append(f"{names.pop(t)} ({t}) exited")
+                name = names.pop(t)
+                if last[t][0] in ("working", "blocked"):
+                    news.append(f"{name} ({t}) was closed or crashed while {last[t][0]}")
                 continue
             st, ms = (d.get("status") or {}).get("state"), d.get("status_ms")
             was = last[t][0]
             if ms != last[t][1] and (st in ("done", "blocked", "error") or (st == "idle" and was == "working")):
                 news.append(f"{names[t]} ({t}) {NOTE[st]}")
             last[t] = (st, ms)
-        if news:
-            run(HC, "send", caller, "[omp-spawn] " + "; ".join(news)
+        pending += news
+        if pending and (not news or not names):  # one quiet look after the last stop: send all
+            run(HC, "send", caller, "[omp-spawn] " + "; ".join(pending)
                 + ". Read with: hc read <address> | tail -n 60", check=False)
-        time.sleep(3)
+            pending = []
+        if names:
+            time.sleep(3)
 
 
 def main():
@@ -596,7 +617,7 @@ def main():
                      sys.executable, os.path.abspath(__file__), "--_watch", me,
                      *[f"{t}={since[t] or 0}={name}" for t, name, *_ in made], check=False)
         print(f"Watcher {w.get('address', '?')}: a line '[omp-spawn] …' is typed into {me} "
-              "each time one of them finishes, blocks, errors or exits.")
+              "when they finish a turn, block or error (not when you close them).")
 
 
 HC = shutil.which("herdr-core") or shutil.which("hc") or die("herdr-core not found")
