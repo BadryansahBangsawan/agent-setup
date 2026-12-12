@@ -1,9 +1,4 @@
----
-name: category-conventions
-description: Puts every page, menu item and action where users of this kind of product expect it, by reading how 3 to 5 established products of the same category lay out their navigation before you build or change it. Use it whenever you build a new app, dashboard or admin panel, add a page, change a sidebar or navigation, review where an existing app puts things, or decide where a feature lives ("taruh di mana", "menu apa aja", "halaman utamanya isi apa"), even when the request names only the feature. Use it with app-completeness (what each screen must do) and impeccable (how it looks).
----
-
-# Category conventions
+# Placement: put things where users of this category expect them
 
 Agents place features by generic habit: keys and integrations under Settings, a stats overview
 as the home page, the main action on a detail page. That habit fits some products and is wrong
@@ -16,7 +11,8 @@ for others. Typical misses:
 
 Users learn where things live from the other products of the same kind they already use. This
 skill makes you learn that layout from real products of the same category before you decide
-yours. It works for any category: you find the peers yourself every time.
+yours. It works for any category: you find the peers yourself every time. Read this file from
+`SKILL.md` step 0, before you decide the layout.
 
 ## Step 1. Name the category by the user's main job
 
@@ -115,7 +111,7 @@ the ones the task covers; name the rest in one line for the user.
 
 ## Step 5. Check what you built
 
-Run these on the running app (with `app-completeness` step 3's browser pass). In a plan or a
+Run these on the running app, together with the browser pass in `SKILL.md` step 3. In a plan or a
 read-only review, check the menu config and routes in the code instead, and say that you did:
 
 - From the first screen, each every-visit task is one click away, through a menu item named
@@ -123,7 +119,7 @@ read-only review, check the menu config and routes in the code instead, and say 
 - The deliverable can be created and copied in one place named after it.
 - Menu order and labels match the decision in step 4.
 
-Put this in the report, under the table:
+Put this in the report (`SKILL.md` step 4), under the table:
 
 ```
 Conventions

@@ -1,16 +1,21 @@
 ---
 name: app-completeness
-description: Makes every screen you build behave like a finished product, not a demo. It holds a checklist of the standard behaviours users expect but nobody writes in the request (sidebar toggle and mobile drawer, loading/empty/error states, working controls, form errors and double-submit guard, dialog Escape and focus, confirm or undo for deletes, table search/sort/pagination when lists grow, 404/500 pages, per-page titles and meta, phone layout, keyboard access), and requires a click-through in a real browser at desktop and phone size before UI work is called done. Use it whenever you build or change a page, screen, component, dashboard, admin panel, form, table, navigation, login flow or any user-facing feature in a website, web app or mobile app, even when the request names only the feature ("bikin dashboard", "tambah halaman pelanggan", "buat form order"). Use it together with impeccable: impeccable decides how it looks, this skill decides what it must do and proves it works.
+description: Makes every screen you build behave like a finished product, not a demo, and puts every page, menu item and action where users of that kind of product expect it. It holds a checklist of the behaviours users expect but nobody writes down (sidebar toggle and mobile drawer, loading/empty/error states, working controls, form errors and double-submit guard, confirm or undo for deletes, table search/sort/pagination when lists grow, phone layout, keyboard access), decides navigation by reading how 3 to 5 established products of the same category lay theirs out, and requires a click-through in a real browser at desktop and phone size before UI work is called done. Use it whenever you build or change a page, screen, dashboard, admin panel, form, table, sidebar, navigation or login flow, review where an app puts things, or decide where a feature lives ("bikin dashboard", "tambah halaman", "taruh di mana", "menu apa aja"), even when only the feature is named. Pair it with impeccable for the look.
 ---
 
 # App completeness
 
-Agents build exactly what the request names and stop when it looks done. Users expect many behaviours nobody writes down: a sidebar that can be hidden, a table that says "no results", a form that keeps its input after an error. This skill closes two gaps:
+Agents build exactly what the request names and stop when it looks done. Users expect many behaviours nobody writes down: a sidebar that can be hidden, a table that says "no results", a form that keeps its input after an error. They also expect to find things where the other products of the same kind put them. This skill closes three gaps:
 
-1. **Missing expected behaviour.** Step 1 turns the screen into a checklist before you build.
-2. **"Done" without using it.** Step 3 makes you use the screen like a user before you report.
+1. **Things in the wrong place.** Step 0 decides where pages, menu items and actions go.
+2. **Missing expected behaviour.** Step 1 turns the screen into a checklist before you build.
+3. **"Done" without using it.** Step 3 makes you use the screen like a user before you report.
 
 `references/evidence.md` explains why, with sources. Read it only when you change this skill.
+
+## Step 0. Where things go
+
+When you build a new app, dashboard or admin panel, add a page, change a sidebar or navigation, review where an existing app puts things, or decide where a feature lives: read `references/placement.md` and follow it before you build. It names the product's main job, reads the navigation of 3 to 5 peer products, and decides the menu, the first screen and the home of the deliverable. A change inside one existing screen that adds no page or menu item skips this step.
 
 ## Step 1. Before you build: write the checklist
 
@@ -82,4 +87,4 @@ Completeness
 - Browser pass: desktop and phone OK; fixed: Save stayed enabled during submit
 ```
 
-If the browser pass was not run, write `Browser pass: not run (<reason>)`.
+If the browser pass was not run, write `Browser pass: not run (<reason>)`. When step 0 ran, add its `Conventions` block and peer table (`references/placement.md` step 5).
