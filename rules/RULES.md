@@ -32,8 +32,19 @@ Before telling the user how a live system behaves with real data (payments, payr
 ## Research first
 
 - **Unsure of an answer:** if you are not sure a fact, API, version, price, limit or best practice is right, research it before you answer: the official docs, the code, the live system, or a web search. Cite the sources. If it is still unclear after that, say so plainly.
-- **Before building a feature:** research how this kind of feature is best done, for performance, security and the established pattern, before you write code. Examples: roles and permissions use RBAC, AI features use a proven framework and infrastructure, background work uses a real queue, hot reads get caching. Choose the best-in-class option (and follow any stack preferences in `owner-profile`), and tell the user in one line what you chose and why, with sources. Load `production-patterns` to apply the patterns the feature needs (idempotency, locking, ledger, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, ...) and to keep out the ones it does not (CQRS, event sourcing, sharding, microservices).
+- **Before building a feature:** research how this kind of feature is best done, for performance, security and the established pattern, before you write code. Examples: roles and permissions use RBAC, AI features use a proven framework and infrastructure, background work uses a real queue, hot reads get caching. Choose the best-in-class option (section "Fast and low latency" below), and tell the user in one line what you chose and why, with sources. Load `production-patterns` to apply the patterns the feature needs (idempotency, locking, ledger, outbox, timeouts and retries, rate limiting, tenant isolation, field encryption, ...) and to keep out the ones it does not (CQRS, event sourcing, sharding, microservices).
 - Small bug fixes, one-line changes and tasks whose approach the user already fixed skip the feature research.
+
+## Fast and low latency
+
+Every app should feel instant for its users. New projects follow the stack preferences in `owner-profile`; existing projects keep their stack unless the user asks to migrate, and new code in them still follows the rules below.
+
+- **A library or layer the preferences do not cover:** compare two or three proven options (stable release, maintained in the last six months, real adoption) on published benchmarks and size, take the fastest, and say in one line what you chose and why, with sources. Never pick a package only because it is the one you know.
+- **Latency is distance, round trips and work. Cut all three:**
+  - Distance: code and data sit near the users. Pick the database and server region closest to them (for Cloudflare D1, `wrangler d1 create <name> --location <region>`), use read replicas for read-heavy apps, and a connection pooler such as Hyperdrive for Postgres reached from Workers.
+  - Round trips: a screen gets its data in one request or in parallel requests, never a waterfall; batch database queries, no N+1 queries, no polling where a push or a cache works.
+  - Work: index every column you filter or sort on, cache hot reads with an invalidation rule, ship little JavaScript (split by route, no heavy library where a small one or the platform does the job), and move slow work to a queue.
+- **Targets, measured:** pages reach Core Web Vitals "good" on a phone (LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1); server time per API request ≤ 200 ms at p95. For a new or changed page or endpoint, measure it (`web-perf` or Lighthouse for pages; `curl -w '%{time_total}\n'`, a `Server-Timing` header or the platform's logs for endpoints) and put the numbers in the report.
 
 ## Workflow
 
