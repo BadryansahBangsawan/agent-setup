@@ -78,7 +78,7 @@ Put every proven finding in exactly one bucket, and report them in this order:
 
 | Bucket | What happens |
 |---|---|
-| **Fix now** | Logic and permission bugs that are clear and safe: a test that fails on the old code, then the fix, one commit or PR each. |
+| **Fix now** | Logic and permission bugs that are clear and safe: a test that fails on the old code, then the fix, one commit or PR each. A bug that touches money, stock, retries or double submits, permissions or personal data is fixed with the pattern `production-patterns` names for it, and its proving test. |
 | **Protected, report only** | Anything in logic the user marked as untouchable (a core business rule): report it, change nothing. |
 | **Needs the user's decision** | A table: finding, the question, your recommendation. |
 | **Queued bugs** | Real bugs not fixed yet, each with its finding ID. |
