@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
-# Install one rulebook, an owner profile and a shared skill set for Claude Code, omp, agy and
-# Command Code.
+# Install one rulebook, an owner profile and a shared skill set for every coding agent on this
+# computer: Claude Code, Codex, OpenCode, Gemini CLI, Cursor, omp, agy, Command Code, Droid, Amp.
+# No agent is required; each one found is wired, the others are skipped.
 #
 #   ./install.sh                       interactive: asks which persona to use
 #   ./install.sh --persona santai-id   non-interactive (personas: see personas/)
+#   ./install.sh --skills-home DIR     the shared skills folder (default: ~/.agents/skills, the
+#                                      cross-agent folder; an older install keeps ~/.claude/skills)
 #   ./install.sh --update-skills       also replace installed skills with the newest versions
 #                                      (never owner-profile)
-#   ./install.sh --guards              also install the hard checks: a Claude Code PreToolUse
-#                                      guard, an omp skill guard, and global git hooks (secret
-#                                      scan, no AI attribution)
+#   ./install.sh --guards              also install the hard checks: global git hooks for every
+#                                      agent (secret scan, no AI attribution), plus a Claude Code
+#                                      guard and an omp skill guard when those agents are installed
 #   ./install.sh --clean               switch fully to this setup: move every skill that is not
 #                                      part of it (from all the folders the agents read), and the
 #                                      old RULES.md, into ~/.agent-setup-backup/<date>/, disable
@@ -24,13 +27,15 @@ PERSONA=""
 UPDATE_SKILLS=0
 GUARDS=0
 CLEAN=0
+SKILLS_OPT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --persona) PERSONA="${2:-}"; shift 2 ;;
     --update-skills) UPDATE_SKILLS=1; shift ;;
     --guards) GUARDS=1; shift ;;
     --clean) CLEAN=1; UPDATE_SKILLS=1; shift ;;
-    -h|--help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --skills-home) SKILLS_OPT="${2:-}"; shift 2 ;;
+    -h|--help) sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -39,12 +44,44 @@ for cmd in git python3; do
   command -v "$cmd" >/dev/null || { echo "install.sh needs $cmd" >&2; exit 1; }
 done
 
-SKILLS="$HOME/.claude/skills"
 RULES="$HOME/.agents/rules/RULES.md"
 BIN="$HOME/.local/bin"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 BACKUP="$HOME/.agent-setup-backup/$STAMP"
-mkdir -p "$SKILLS" "$(dirname "$RULES")" "$BIN" "$HOME/.claude"
+
+# The shared skills folder: --skills-home, else the one an earlier install chose, else
+# ~/.claude/skills when it already holds this setup (installs from before this choice existed),
+# else ~/.agents/skills, which Codex, Gemini CLI, OpenCode and Cursor read by themselves.
+HOME_FILE="$HOME/.agents/skills-home"
+if [ -n "$SKILLS_OPT" ]; then
+  SKILLS="$SKILLS_OPT"
+elif [ -s "$HOME_FILE" ]; then
+  SKILLS="$(head -n 1 "$HOME_FILE")"
+elif [ -d "$HOME/.claude/skills/owner-profile" ] && [ ! -L "$HOME/.claude/skills" ]; then
+  SKILLS="$HOME/.claude/skills"
+else
+  SKILLS="$HOME/.agents/skills"
+fi
+SKILLS="${SKILLS/#\~/$HOME}"
+case "$SKILLS" in /*) ;; *) echo "--skills-home needs an absolute path" >&2; exit 2 ;; esac
+mkdir -p "$SKILLS" "$(dirname "$RULES")" "$BIN"
+echo "$SKILLS" > "$HOME_FILE"
+echo "skills   $SKILLS (shared by every agent)"
+
+has_claude() { command -v claude >/dev/null || [ -d "$HOME/.claude" ]; }
+has_omp() { command -v omp >/dev/null || [ -d "$HOME/.omp" ]; }
+has_agy() { command -v agy >/dev/null || [ -d "$HOME/.gemini/antigravity-cli" ]; }
+has_droid() { command -v droid >/dev/null || [ -d "$HOME/.factory" ]; }
+same_dir() { [ -d "$1" ] && [ "$(cd "$1" && pwd -P)" = "$(cd "$SKILLS" && pwd -P)" ]; }
+
+# Folders that get one link per skill: agents that do not read the shared folder by themselves.
+# ~/.agents/skills is always one of them, for the agents that read it (Codex, Gemini CLI,
+# OpenCode, Cursor).
+LINK_DIRS=("$HOME/.agents/skills")
+has_claude && LINK_DIRS+=("$HOME/.claude/skills")
+has_omp && LINK_DIRS+=("$HOME/.omp/agent/skills")
+has_agy && LINK_DIRS+=("$HOME/.gemini/config/skills")
+has_droid && LINK_DIRS+=("$HOME/.factory/skills")
 
 stash() { # move $1 into $BACKUP, keeping its path under $HOME
   local rel="${1#"$HOME"/}"
@@ -92,25 +129,32 @@ if [ "$CLEAN" -eq 1 ]; then
   while IFS=$'\t' read -r name _; do [ -n "$name" ] && KEEP+="$name "; done < <(grep -v '^#' "$ROOT/skills.tsv")
   in_set() { case "$KEEP" in *" $1 "*) return 0 ;; esac; return 1; }
 
+  # The shared folder: keep this setup's skills, Claude.ai's synced/ folder and dot entries.
   for entry in "$SKILLS"/*; do
     [ -e "$entry" ] || [ -L "$entry" ] || continue
     name="$(basename "$entry")"
     [ "$name" = synced ] || in_set "$name" || stash "$entry"
   done
-  # omp and agy: keep only links to this skill set; step 5 links the rest again.
-  for folder in "$HOME/.omp/agent/skills" "$HOME/.gemini/config/skills"; do
+  # Folders of links: keep only links to this skill set (and Claude.ai's synced/); step 5 links
+  # the rest again. A folder that is itself a link to the shared folder is left alone.
+  for folder in "${LINK_DIRS[@]}"; do
+    [ -L "$folder" ] && continue
+    same_dir "$folder" && continue
     for entry in "$folder"/*; do
       [ -e "$entry" ] || [ -L "$entry" ] || continue
       name="$(basename "$entry")"
+      [ "$name" = synced ] && continue
       [ -L "$entry" ] && in_set "$name" && [ "$(readlink "$entry")" = "$SKILLS/$name" ] || stash "$entry"
     done
   done
-  # Other places agents read skills from (npx skills, Codex, OpenCode, Gemini CLI, omp auto-learn).
-  for folder in "$HOME/.agents/skills" "$HOME/.agent/skills" "$HOME/.codex/skills" "$HOME/.omp/agent/managed-skills" \
+  # Other places agents read skills from, which this setup does not link into (their agents
+  # also read ~/.agents/skills): npx skills, Codex, Gemini CLI, OpenCode, omp auto-learn.
+  for folder in "$HOME/.agent/skills" "$HOME/.codex/skills" "$HOME/.omp/agent/managed-skills" \
     "$HOME/.gemini/skills" "$HOME/.config/opencode/skills" "$HOME/.config/opencode/skill"; do
-    # A folder that is a link (for example to ~/.claude/skills, for an agent wired by hand) is
+    # A folder that is a link (for example to the shared folder, for an agent wired by hand) is
     # left alone: emptying it would move the shared skills themselves.
     [ -L "$folder" ] && continue
+    same_dir "$folder" && continue
     for entry in "$folder"/*; do
       [ -e "$entry" ] || [ -L "$entry" ] || continue
       stash "$entry"
@@ -167,7 +211,7 @@ PY
   fi
 fi
 
-# 3. This repo's own skills: the owner-profile template and subagents.
+# 3. This repo's own skills (owner-profile template, subagents, ...), into the shared folder.
 #    An existing folder is kept; with --update-skills it is replaced, except owner-profile,
 #    which holds your own answers and is never overwritten.
 for dir in "$ROOT"/skills/*/; do
@@ -204,10 +248,12 @@ grep -v '^#' "$ROOT/skills.tsv" | while IFS=$'\t' read -r name repo path _licens
   echo "written  $dest (from $repo)"
 done
 
-# 5. Share the skills with omp and agy when they are installed.
+# 5. Show the skills to every agent: one link per skill in each folder of LINK_DIRS.
 link_skills() { # $1 = agent skill folder
+  if same_dir "$1"; then return; fi  # the shared folder itself, or a link to it
   mkdir -p "$1"
   for dir in "$SKILLS"/*/; do
+    [ -f "$dir/SKILL.md" ] || continue
     name="$(basename "$dir")"
     target="$1/$name"
     if [ -L "$target" ] || [ ! -e "$target" ]; then
@@ -218,8 +264,7 @@ link_skills() { # $1 = agent skill folder
   done
   echo "linked   $1 -> $SKILLS"
 }
-[ -d "$HOME/.omp" ] && link_skills "$HOME/.omp/agent/skills"
-{ [ -d "$HOME/.gemini" ] || command -v agy >/dev/null; } && link_skills "$HOME/.gemini/config/skills"
+for folder in "${LINK_DIRS[@]}"; do link_skills "$folder"; done
 
 # Command Code skips skill folders that are links, so its whole skills folder becomes one link
 # to the skill set instead.
@@ -239,7 +284,10 @@ fi
 "$BIN/sync-rules"
 
 # 7. Optional hard checks (--guards).
-if [ "$GUARDS" -eq 1 ]; then
+if [ "$GUARDS" -eq 1 ] && ! has_claude; then
+  echo "skipped  Claude Code guard (Claude Code not installed)"
+fi
+if [ "$GUARDS" -eq 1 ] && has_claude; then
   # Claude Code: a PreToolUse guard on Bash and file-edit calls, and no Claude attribution in commits or PRs.
   mkdir -p "$HOME/.claude/hooks"
   cp "$ROOT/hooks/claude/guard.py" "$HOME/.claude/hooks/guard.py"
@@ -260,7 +308,9 @@ json.dump(data, open(path, "w"), indent=2)
 open(path, "a").write("\n")
 PY
   echo "written  $SETTINGS (PreToolUse guard, attribution off)"
+fi
 
+if [ "$GUARDS" -eq 1 ]; then
   # omp: an extension that blocks frontend edits and commits until the required skill is read.
   if [ -d "$HOME/.omp" ]; then
     EXT="$HOME/.omp/agent/extensions/skill-guard.ts"
@@ -300,7 +350,7 @@ cat <<MSG
 
 Done. Next:
   1. Open the agent you use and say: "set up my owner profile".
-     The agent interviews you and fills in ~/.claude/skills/owner-profile.
+     The agent interviews you and fills in $SKILLS/owner-profile.
   2. To change a rule, edit $RULES and run: sync-rules
 MSG
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "  Note: add $BIN to your PATH to run sync-rules." ;; esac
