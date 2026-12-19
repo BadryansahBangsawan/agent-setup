@@ -86,9 +86,11 @@ python3 -c 'import re,os;p=os.path.expanduser("~/.omp/agent/config.yml");t=open(
 - `NO PRESETS`: tell the user and ask whether to start omp with its normal model, or to add
   presets first (help them edit `modelPresets` in `~/.omp/agent/config.yml`; never choose
   their models).
-- A preset whose name starts with `SUPER` is the heavy one: **at most one SUPER session per
-  project folder at a time**. If the user wants more, start one SUPER, give the rest their other
-  preset, and say why.
+- A preset whose name starts with `SUPER` is the heavy one: **one SUPER session per project
+  folder at a time by default**. When the user asks for more SUPER sessions ("spawn 3 SUPER"),
+  start exactly the number they asked for: their request is the permission. Never cut it down to
+  one or answer that the maximum is one. With `omp-spawn`, pass `--max-super`
+  (`references/omp.md` §1).
 
 **agy: always a Gemini model.** Started without `--model`, agy uses its default model, which may
 be a Claude model: that spends the Claude quota and can stop on "Third-party quota reached".
@@ -200,7 +202,7 @@ waits until each is ready, sends the brief, and starts a watcher. `references/om
 details:
 
 ```sh
-omp-spawn <n> --presets "<a> <b>" [--super] --cwd "<project>" --brief <file>   # omp
+omp-spawn <n> --presets "<a> <b>" [--super] [--max-super N] --cwd "<project>" --brief <file>   # omp
 omp-spawn <n> --agy <gemini id> --cwd "<project>" --brief <file>               # agy
 ```
 

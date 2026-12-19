@@ -19,7 +19,11 @@ and `SUPER-1` for heavier work, but the names are whatever the user defined.
   machine; ties go to the first. From zero with two presets: 2 sessions = 1 + 1, 3 = 2 + 1,
   4 = 2 + 2.
 - `--super` makes the first session `SUPER-1` with the advisor on, unless the project already
-  has a SUPER session live. **At most one SUPER per project** (one `--cwd` folder).
+  has a SUPER session live. **One SUPER per project by default** (one `--cwd` folder).
+- The user asked for more SUPER sessions: start the number they asked for. `--max-super N` sets
+  how many SUPER sessions the project may have, the live ones included, so N = the SUPER sessions
+  already live there (`omp-spawn --status`) + the number asked for. Example, none live, user asked
+  for 3: `omp-spawn 3 --presets "SUPER-1 SUPER-2" --max-super 3 --cwd "<project>" --brief <file>`.
 - A preset name missing from `modelPresets` stops `omp-spawn` before any pane opens.
 - If the chosen presets cannot read images, tell the subagents never to open image files.
 
@@ -56,7 +60,7 @@ its tab, and says how many are yours.
 at a time:
 
 ```sh
-omp-spawn <n> --presets "<a> <b>" [--super] --cwd "<project>" --brief <file>   # omp
+omp-spawn <n> --presets "<a> <b>" [--super] [--max-super N] --cwd "<project>" --brief <file>   # omp
 omp-spawn <n> --agy <gemini id> --cwd "<project>" --brief <file>               # agy
 ```
 

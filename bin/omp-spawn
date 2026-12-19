@@ -2,7 +2,7 @@
 """omp-spawn: start omp (or agy) sessions as subagents in a tidy Herdr layout, presets alternating, and
 tell the caller when each one finishes.
 
-  omp-spawn <count> [--presets "A B"] [--super] [--agy MODEL] [--name NAME] [--cwd DIR] [--task TEXT | --brief FILE] [--new-tab] [--no-watch]
+  omp-spawn <count> [--presets "A B"] [--super] [--max-super N] [--agy MODEL] [--name NAME] [--cwd DIR] [--task TEXT | --brief FILE] [--new-tab] [--no-watch]
   omp-spawn --status [--cwd DIR]    live subagents of the project, whoever started them
   omp-spawn --close [--cwd DIR]     close your own subagents of the project, and its tab once empty
 
@@ -15,9 +15,11 @@ comes out the same whether or not the Herdr window is on screen. Panes are named
 "subagent-<project>-<n> · <preset>" and labelled role=subagent, project=<root>, lead=<caller>.
 Presets: each session takes the preset with fewer live omp sessions on this machine (ties: the
 first), so 4 sessions = 2 POWER-1 + 2 POWER-2. Choose others with --presets "A B" (or OMP_SPAWN_PRESETS).
---super makes the first session SUPER-1. At most one SUPER session per project (the --cwd folder)
-at a time: if one is already live there, or a preset list asks for
-more, the extra ones get the POWER pair instead.
+--super makes the first session SUPER-1. By default at most one SUPER session per project (the
+--cwd folder) at a time: if one is already live there, or a preset list asks for more, the extra
+ones get the POWER pair instead. When the user asks for more SUPER sessions, --max-super N allows
+N in the project, live ones included:
+  omp-spawn 3 --presets "SUPER-1 SUPER-2" --max-super 3
 Watch: a hidden watcher in herdr-core types a one-line note into the caller each time a
 subagent finishes a turn, blocks, errors or exits, so the caller need not keep a shell polling.
 """
@@ -116,23 +118,24 @@ def live_presets(cwd=None):
     return live
 
 
-def plan_presets(presets, count, want_super, cwd):
-    """Balance against the omp sessions already live; never more than one SUPER per project."""
+def plan_presets(presets, count, want_super, cwd, max_super=1):
+    """Balance against the omp sessions already live; at most max_super SUPER sessions per project."""
     live = live_presets()
-    super_left = 0 if any(k.startswith("SUPER") for k in live_presets(cwd)) else 1
+    super_left = max(0, max_super - sum(n for k, n in live_presets(cwd).items() if k.startswith("SUPER")))
     plan = []
     if want_super:
         if super_left:
             plan.append("SUPER-1")
-            super_left = 0
+            super_left -= 1
         else:
-            print("omp-spawn: a SUPER session is already running in this project; the user allows one "
-                  "per project, so this group gets POWER only.", file=sys.stderr)
+            print(f"omp-spawn: {max_super} SUPER session(s) already running in this project, the limit; "
+                  "this group gets POWER only. Pass --max-super N if the user asked for more.",
+                  file=sys.stderr)
     while len(plan) < count:
         choices = [p for p in presets if super_left or not p.upper().startswith("SUPER")] or POWER
         pick = min(choices, key=lambda p: (live.get(p, 0), presets.index(p) if p in presets else 0))
         if pick.upper().startswith("SUPER"):
-            super_left = 0
+            super_left -= 1
         live[pick] = live.get(pick, 0) + 1
         plan.append(pick)
     return plan
@@ -445,7 +448,10 @@ def main():
         return watch(sys.argv[2], sys.argv[3:])
     ap = argparse.ArgumentParser(description="Start omp subagents in a tidy Herdr layout, presets alternating.")
     ap.add_argument("count", type=int, nargs="?")
-    ap.add_argument("--super", action="store_true", help="first session uses SUPER-1 (at most one SUPER live)")
+    ap.add_argument("--super", action="store_true", help="first session uses SUPER-1 (within --max-super)")
+    ap.add_argument("--max-super", type=int, default=int(os.environ.get("OMP_SPAWN_MAX_SUPER", "1")),
+                    metavar="N", help="SUPER sessions allowed in this project, live ones included "
+                    "(default 1, or $OMP_SPAWN_MAX_SUPER); raise it only when the user asked for more")
     ap.add_argument("--name", help="tab name and pane name prefix (default: subagent-<project>)")
     ap.add_argument("--cwd", default=os.getcwd(), help="working folder (default: here)")
     g = ap.add_mutually_exclusive_group()
@@ -480,7 +486,7 @@ def main():
     if a.agy:
         plan, overlays = ["agy"] * a.count, {}
     else:
-        plan = plan_presets(presets, a.count, a.super, cwd)
+        plan = plan_presets(presets, a.count, a.super, cwd, a.max_super)
         overlays = write_overlays(sorted(set(plan)))
     # SUPER sessions run with the advisor on (it reviews each turn with the preset's advisor
     # model).
